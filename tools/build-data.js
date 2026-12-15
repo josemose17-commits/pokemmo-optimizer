@@ -23,7 +23,7 @@ for(const[id,p]of Object.entries(dex)){
   let cur=id,seen=0;add(cur);if(p.changesFrom||p.baseSpecies&&p.forme)add(toId(p.changesFrom||p.baseSpecies));
   let q=p;while(q&&q.prevo&&seen++<4){const pid=toId(q.prevo);add(pid);q=dex[pid]}
   if(p.baseSpecies&&p.forme){let b=dex[toId(p.baseSpecies)];while(b&&b.prevo&&seen++<8){const pid=toId(b.prevo);add(pid);b=dex[pid]}}
-  P.push([p.name,types[0],types[1]||'',bs.hp,bs.atk,bs.def,bs.spa,bs.spd,bs.spe,[...new Set(ab)].join('|'),fe,lg,[...learn]]);
+  P.push([p.name,types[0],types[1]||'',bs.hp,bs.atk,bs.def,bs.spa,bs.spd,bs.spe,[...new Set(ab)].join('|'),fe,lg,[...learn],(p.evos||[]).filter(e=>{const q=dex[toId(e)];return q&&q.num<=649}).join('|')]);
 }
 P.sort((a,b)=>a[0].localeCompare(b[0]));
 const M=[];

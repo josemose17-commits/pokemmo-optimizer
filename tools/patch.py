@@ -4,7 +4,7 @@ def rep(a,b):
     assert t.count(a)==1,(t.count(a),a[:60]); t=t.replace(a,b)
 
 # search meta
-rep('<meta name="claude:search" content="A PokeMMO planning tool with two tabs: a six-slot team builder','<meta name="claude:search" content="A PokeMMO planning tool with three tabs: a list of the Pokémon you own with natures and IVs, a six-slot team builder that optimizes each build and picks your best team')
+rep('<meta name="claude:search" content="A PokeMMO planning tool with two tabs: a six-slot team builder','<meta name="claude:search" content="A PokeMMO planning tool with three tabs: a graded list of the Pokémon you own with natures and IVs plus a check for whether a new catch is an upgrade, a six-slot team builder that optimizes each build and picks your best team')
 rep('team type coverage; and a money planner','team type coverage and teammate suggestions; and a money planner')
 # CSS
 rep(".money-head{", """.setup{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:6px}.setup>label{flex:0 1 210px}.setup .grow{flex:1 1 280px}
@@ -16,6 +16,8 @@ rep(".money-head{", """.setup{display:flex;flex-wrap:wrap;gap:10px;align-items:e
 .ivin{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-bottom:10px}.ivin input{padding:8px 4px;text-align:center}
 textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%;resize:vertical}
 .btns{display:flex;flex-wrap:wrap;gap:6px}.btns button{padding:6px 12px}
+.bxh{display:flex;justify-content:space-between;gap:8px;align-items:start}.gr{flex:none;min-width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:18px;color:#fff;background:hsl(calc(var(--g) * 1.2) 65% 38%)}.ivr .key{outline:2px solid color-mix(in srgb,var(--blue) 45%,transparent)}
+details.more{margin-top:4px}details.more summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center;color:var(--blue)}
 nav{overflow-x:auto;max-width:100%}nav a{white-space:nowrap;flex:none}@media(max-width:600px){nav{margin-left:0}nav a{padding:10px 12px;font-size:15px}}
 .money-head{""")
 
@@ -61,7 +63,15 @@ rep("""<script>
 </script>""","""<script src="data.js"></script>""")
 
 # data
-rep("abilities:p[9].split('|')}]));","abilities:p[9].split('|'),fe:p[10],lg:p[11],learn:new Set(p[12]?p[12].split('.').map(x=>MOVES[parseInt(x,36)][0]):[])}]));")
+rep("const MV=new Map(MOVES.map(m=>[m[0].toLowerCase(),","const MV=new Map(MOVES.map(m=>[idn(m[0]),")
+rep("const sp=n=>DX.get(String(n||'').trim().toLowerCase());","const sp=n=>DX.get(idn(n));")
+rep("const mvOf=n=>MV.get(String(n||'').trim().toLowerCase());","const mvOf=n=>MV.get(idn(n));")
+rep("const DX=new Map(DEX.map(p=>[p[0].toLowerCase(),","const idn=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');\nconst DX=new Map(DEX.map(p=>[idn(p[0]),")
+rep("const ITEMS=['None','Choice Band','Choice Specs','Choice Scarf','Life Orb','Expert Belt','Leftovers','Focus Sash','Assault Vest'];","const ITEMS=['None','Choice Band','Choice Specs','Choice Scarf','Life Orb','Expert Belt','Leftovers','Focus Sash','Assault Vest','Black Sludge','Thick Club','Stick','Light Ball','Eviolite'];")
+rep("  if(phys&&(a.ability==='Huge Power'||a.ability==='Pure Power'))A*=2;","  if(phys&&(a.ability==='Huge Power'||a.ability==='Pure Power'))A*=2;\n  if(phys&&a.item==='Thick Club'&&/^(Marowak|Cubone)$/.test(a.name))A*=2;")
+rep("$('sp').value=m.species;$('lv').value=m.lv;$('nat').value=m.nature;$('it').value=m.item;","$('it').innerHTML=[...new Set([...ITEMS,m.item||'None'])].map(i=>`<option>${esc(i)}</option>`).join('');$('sp').value=m.species;$('lv').value=m.lv;$('nat').value=m.nature;$('it').value=m.item;")
+rep("  const abs=d?d.abilities:[];\n  $('ab').innerHTML","  const abs=d?[...new Set([...d.abilities,...(m.lockAb&&m.ability?[m.ability]:[])])]:[];\n  $('ab').innerHTML")
+rep("abilities:p[9].split('|')}]));","abilities:p[9].split('|'),fe:p[10],lg:p[11],learn:new Set(p[12]?p[12].split('.').map(x=>MOVES[parseInt(x,36)][0]):[]),evos:p[13]?p[13].split('|'):[]}]));")
 rep("$('moveList').innerHTML=MOVES.map(m=>`<option value=\"${esc(m[0])}\">`).join('');",
     "$('allMoves').innerHTML=MOVES.map(m=>`<option value=\"${esc(m[0])}\">`).join('');\nlet mlFor=null;const setMoveList=d=>{if(mlFor===d)return;mlFor=d;$('moveList').innerHTML=(d?[...d.learn].sort():MOVES.map(m=>m[0])).map(n=>`<option value=\"${esc(n)}\">`).join('')};")
 

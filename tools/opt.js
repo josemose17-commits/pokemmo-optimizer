@@ -2,7 +2,7 @@
 const ROLES=['Auto','Physical sweeper','Special sweeper','Mixed attacker','Bulky physical attacker','Bulky special attacker','Physical wall','Special wall'];
 // moves that are bad picks in a normal set: 0 = never, below 1 = penalised
 const AV={'Hyper Beam':0,'Giga Impact':0,'Blast Burn':0,'Hydro Cannon':0,'Frenzy Plant':0,'Roar of Time':0,'Rock Wrecker':0,'Explosion':0,'Self-Destruct':0,'Focus Punch':.3,'Dream Eater':0,'Synchronoise':0,'Last Resort':0,'Future Sight':.3,'Doom Desire':.3,'Solar Beam':.4,'Sky Attack':.2,'Razor Wind':.1,'Skull Bash':.2,'Dig':.6,'Fly':.6,'Dive':.6,'Bounce':.6,'Shadow Force':.7,'Snore':0,'Spit Up':0,'Natural Gift':0,'Fling':0,'Hidden Power':0,'Struggle':0,'Uproar':.6,'Feint':.2,'Fake Out':.3,'Rollout':.3,'Ice Ball':.3,'Thrash':.9,'Petal Dance':.9,'Outrage':.95,'Overheat':.85,'Draco Meteor':.9,'Leaf Storm':.85,'Psycho Boost':.9,'Superpower':.95,'Hammer Arm':.95,'Round':.6,'Echoed Voice':.6,'Pursuit':.7,'Retaliate':.8,'Rage':.3,'Magnitude':.4,'Smelling Salts':.5,'Wake-Up Slap':.5,'Secret Power':.8,'Sky Drop':.5,'Freeze Shock':.2,'Ice Burn':.2,'Facade':.8,'Avalanche':.7,'Revenge':.7,'Assurance':.8,'Venoshock':.8,'Hex':.7,'Water Spout':.85,'Eruption':.85,'Head Smash':.9,'Double-Edge':.9,'Take Down':.8,'Submission':.8,'Jump Kick':.85,'High Jump Kick':.9,'Dynamic Punch':.8,'Zap Cannon':.8,'Inferno':.8,'Spark':.95,'Steamroller':.95,'Bide':0,'Sucker Punch':.9,'Belch':0,'Dragon Rage':0,'Sonic Boom':0};
-const ABS={'Huge Power':10,'Pure Power':10,'Speed Boost':9,'Adaptability':8,'Magic Guard':7,'Multiscale':7,'Regenerator':7,'Intimidate':7,'Levitate':7,'Moxie':6,'Tinted Lens':6,'Drought':6,'Drizzle':6,'Poison Heal':6,'Technician':5,'Skill Link':5,'Sand Stream':5,'Serene Grace':5,'Natural Cure':5,'Thick Fat':5,'Unaware':5,'Sheer Force':5,'Prankster':4,'Download':4,'Mold Breaker':4,'No Guard':4,'Guts':4,'Iron Fist':4,'Sturdy':4,'Flash Fire':4,'Water Absorb':4,'Volt Absorb':4,'Storm Drain':4,'Sap Sipper':4,'Lightning Rod':4,'Motor Drive':4,'Filter':4,'Solid Rock':4,'Snow Warning':4,'Reckless':4,'Rock Head':4,'Analytic':3,'Contrary':3,'Marvel Scale':3,'Swift Swim':3,'Chlorophyll':3,'Sand Rush':3,'Sand Force':3,'Rough Skin':3,'Iron Barbs':3,'Flame Body':3,'Compound Eyes':3,'Simple':3,'Static':2,'Pressure':2,'Synchronize':1,'Truant':-20,'Slow Start':-20,'Defeatist':-5,'Klutz':-5,'Stall':-5};
+const ABS={'Huge Power':10,'Pure Power':10,'Speed Boost':9,'Adaptability':8,'Magic Guard':7,'Multiscale':7,'Regenerator':7,'Intimidate':7,'Levitate':7,'Moxie':6,'Tinted Lens':6,'Drought':6,'Drizzle':6,'Poison Heal':6,'Technician':5,'Skill Link':5,'Sand Stream':5,'Serene Grace':5,'Natural Cure':5,'Thick Fat':5,'Unaware':5,'Sheer Force':5,'Prankster':4,'Download':4,'Mold Breaker':4,'No Guard':4,'Guts':4,'Iron Fist':4,'Sturdy':4,'Flash Fire':4,'Water Absorb':4,'Volt Absorb':4,'Storm Drain':4,'Sap Sipper':4,'Lightning Rod':4,'Motor Drive':4,'Filter':4,'Solid Rock':4,'Snow Warning':4,'Reckless':4,'Rock Head':4,'Analytic':3,'Contrary':3,'Marvel Scale':3,'Swift Swim':3,'Chlorophyll':3,'Sand Rush':3,'Sand Force':3,'Rough Skin':3,'Iron Barbs':3,'Flame Body':3,'Compound Eyes':3,'Simple':3,'Static':2,'Pressure':2,'Synchronize':1,'Truant':-20,'Competitive':5,'Imposter':8,'Anger Point':2,'Keen Eye':1,'Damp':1,'Own Tempo':2,'Sticky Hold':1,'Lightning Rod':4,'Torrent':3,'Blaze':3,'Overgrow':3,'Swarm':3,'Slow Start':-20,'Defeatist':-5,'Klutz':-5,'Stall':-5};
 const DEFAB=new Set(['Levitate','Regenerator','Natural Cure','Intimidate','Multiscale','Thick Fat','Magic Guard','Unaware','Poison Heal','Filter','Solid Rock','Sturdy','Water Absorb','Volt Absorb','Flash Fire']);
 const POOL=[...DX.values()].filter(d=>d.fe&&!d.lg);
 const hitsOf=(mv,ab)=>!mv.hits?1:String(mv.hits).includes('-')?(ab==='Skill Link'?5:3):+mv.hits;
@@ -44,7 +44,7 @@ function roleFor(d,m){
   const C=adj('spa'),Sp=adj('spe'),bulk=(adj('hp')+adj('def')+adj('spd'))/3,off=Math.max(A,C),phys=A>=C;
   const nn=m.lockNat&&m.nature&&NAT.find(n=>n[0]===m.nature);
   if(nn&&nn[1]){const k=nn[1];if(k==='def')return'Physical wall';if(k==='spd')return'Special wall';if(k==='atk')return Sp>=80?'Physical sweeper':'Bulky physical attacker';if(k==='spa')return Sp>=80?'Special sweeper':'Bulky special attacker';if(k==='spe')return phys?'Physical sweeper':'Special sweeper'}
-  if(S.prefs.goal==='pve'||off>=100||off>=bulk+10)return Sp>=80?(phys?'Physical sweeper':'Special sweeper'):(phys?'Bulky physical attacker':'Bulky special attacker');
+  if(S.prefs.goal==='pve'||off>=100||off>=bulk+5)return Sp>=80?(phys?'Physical sweeper':'Special sweeper'):(phys?'Bulky physical attacker':'Bulky special attacker');
   return adj('def')>=adj('spd')?'Physical wall':'Special wall';
 }
 function buildFor(role,d,m){
@@ -65,9 +65,11 @@ function optimizeM(m,tw){
   const d=sp(m.species);if(!d)return;
   const auto=!m.role||m.role==='Auto',role=auto?roleFor(d,m):m.role,b=buildFor(role,d,m);
   const keepNat=m.lockNat&&m.nature;if(!keepNat)m.nature=b.n;m.ev=Object.assign({hp:0,atk:0,def:0,spa:0,spd:0,spe:0},b.ev);m.item=b.it;
-  const st=stats(m),wall=role.includes('wall');
+  if(/^(Marowak|Cubone)$/.test(d.name))m.item='Thick Club';else if(d.name==='Farfetch’d')m.item='Stick';else if(d.name==='Pikachu')m.item='Light Ball';
+  const st=Object.assign({},stats(m)),wall=role.includes('wall');
+  if(m.item==='Thick Club'&&/^(Marowak|Cubone)$/.test(d.name))st.atk*=2;
   let best=null;
-  for(const ab of(m.lockAb&&d.abilities.includes(m.ability)?[m.ability]:d.abilities)){const r=pickMoves(d,st,m.lv,ab,tw.w);const tot=r.score+(ABS[ab]??2)/100*(wall&&DEFAB.has(ab)?2:1);if(!best||tot>best.tot)best={...r,ab,tot}}
+  for(const ab of(m.lockAb&&m.ability?[m.ability]:d.abilities)){const r=pickMoves(d,st,m.lv,ab,tw.w);const tot=r.score+(ABS[ab]??2)/100*(wall&&DEFAB.has(ab)?2:1);if(!best||tot>best.tot)best={...r,ab,tot}}
   m.ability=best.ab;m.moves=[...best.moves,'','','',''].slice(0,4);
   // explanation
   const opp=oppFor(m.lv),n=opp.length;

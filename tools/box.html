@@ -1,37 +1,57 @@
 <section id="boxView" class="band" hidden>
   <div class="wrap">
     <h2>My Pokémon</h2>
-    <p class="sub">Save the Pokémon you actually have, with their nature, ability and IVs. When one goes in your team, the optimizer keeps those and only changes EVs, item and moves. Saved in this browser.</p>
+    <p class="sub">Save the Pokémon you actually have. Each gets a grade out of 100 for the best role of its final evolution. Check a new catch before you keep it, and build your best team from what you own. Saved in this browser.</p>
     <div class="grid2">
       <div class="panel">
-        <h3 id="bxTitle">Add a Pokémon</h3>
+        <h3 id="bxTitle">Add a Pokémon or check a catch</h3>
         <div class="row">
           <label>Pokémon<input id="bxSp" list="dexList" autocomplete="off" spellcheck="false"></label>
           <label style="flex:0 1 90px">Level<input id="bxLv" type="number" min="1" max="100" inputmode="numeric" value="50"></label>
         </div>
         <div class="row">
           <label>Nature<select id="bxNat"></select></label>
-          <label>Ability<select id="bxAb"><option value="">Not set</option></select></label>
+          <label>Ability<input id="bxAb" list="bxAbList" autocomplete="off" spellcheck="false" placeholder="Not set"></label>
         </div>
         <label style="margin-bottom:4px">IVs</label>
         <div class="ivin" id="bxIv"></div>
-        <div class="row"><label>Nickname or note (optional)<input id="bxNote" autocomplete="off"></label></div>
-        <div class="row" style="margin:0"><button id="bxSave" type="button">Add to my Pokémon</button><button class="ghost" id="bxCancel" type="button" hidden>Cancel</button></div>
+        <details class="more">
+          <summary>EVs, item, moves and nickname (optional)</summary>
+          <label style="margin:8px 0 4px">EVs</label>
+          <div class="ivin" id="bxEv"></div>
+          <div class="row">
+            <label>Item<input id="bxIt" autocomplete="off" spellcheck="false" placeholder="None"></label>
+            <label>Nickname<input id="bxNote" autocomplete="off"></label>
+          </div>
+          <div class="row">
+            <label>Move 1<input id="bxM0" list="allMoves" autocomplete="off" spellcheck="false"></label>
+            <label>Move 2<input id="bxM1" list="allMoves" autocomplete="off" spellcheck="false"></label>
+          </div>
+          <div class="row">
+            <label>Move 3<input id="bxM2" list="allMoves" autocomplete="off" spellcheck="false"></label>
+            <label>Move 4<input id="bxM3" list="allMoves" autocomplete="off" spellcheck="false"></label>
+          </div>
+        </details>
+        <div class="row" style="margin:12px 0 0"><button id="ckBtn" type="button">Is it an upgrade?</button><button id="bxSave" type="button" class="ghost">Add to my Pokémon</button><button class="ghost" id="bxCancel" type="button" hidden>Cancel</button></div>
         <p class="note" id="bxMsg"></p>
+        <div class="result" id="ckOut" hidden></div>
       </div>
       <div class="panel">
         <h3>Paste a list</h3>
-        <p class="note" style="margin-top:0">One Pokémon per line. Nature, ability and IVs are optional; write IVs in HP / Atk / Def / SpA / SpD / Spe order.</p>
-        <textarea id="bxPaste" rows="7" placeholder="Garchomp Jolly Rough Skin 31/31/20/5/31/31&#10;Gengar Timid&#10;Rotom-Wash"></textarea>
-        <div class="row" style="margin:10px 0 0"><button id="bxPasteBtn" type="button">Add these</button></div>
+        <p class="note" style="margin-top:0">One Pokémon per line, copying what the PC shows. Only the name is required.</p>
+        <textarea id="bxPaste" rows="8" placeholder="Crash Out (Primeape) Lv50 Gentle Anger Point 17/17/18/18/1/11 EVs 17/252/15/17/7/202 @ Black Belt | Strength, Fire Punch, Ice Punch, Brick Break&#10;Gengar Timid&#10;Rotom-Wash"></textarea>
+        <p class="note">Order: nickname (species), Lv, nature, ability, IVs as HP/Atk/Def/SpA/SpD/Spe, EVs after the word EVs, item after @, moves after |.</p>
+        <div class="row" style="margin:10px 0 0"><button id="bxPasteBtn" type="button">Add these</button><button id="bxCopy" type="button" class="ghost">Copy my list</button></div>
         <p class="note" id="bxPasteMsg"></p>
       </div>
     </div>
     <div class="row" style="margin-top:24px">
-      <label style="flex:1 1 240px">Search my Pokémon<input id="bxQ" type="search" autocomplete="off"></label>
+      <label style="flex:1 1 220px">Search my Pokémon<input id="bxQ" type="search" autocomplete="off"></label>
+      <label style="flex:0 1 180px">Sort<select id="bxSort"><option value="grade">Best grade first</option><option value="new">Newest first</option><option value="name">Name</option></select></label>
       <button id="bestTeam2" type="button">Build my best team</button>
     </div>
     <p class="note" id="bxCount"></p>
     <div class="boxlist" id="bxList"></div>
   </div>
 </section>
+<datalist id="bxAbList"></datalist>
