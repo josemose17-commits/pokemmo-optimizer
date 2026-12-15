@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PokeMMO optimizer</title>
+<meta name="claude:search" content="A PokeMMO planning tool with two tabs: a six-slot team builder with EV and IV spreads, a Gen 5 damage calculator, speed and bulk EV optimizers and team type coverage; and a money planner that ranks farming methods such as gym rematches, Pay Day, Pickup, berries and GTL flipping by profit per hour. Red header band with type-coloured chips and stat bars. Similar to a Showdown damage calc or a team builder spreadsheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121317);--ink:light-dark(#1b1b1f,#ecebef);--mute:light-dark(#5d5d68,#a3a3ae);--line:light-dark(#e3e1e6,#2b2c33);--card:light-dark(#f6f5f7,#1b1c22);--red:#d7263d;--redk:light-dark(#b81d31,#ff5a6e);--blue:light-dark(#1f4e9c,#7fa6ee);--yel:#ffcb05;--good:light-dark(#1d7a46,#5fd393);--bad:light-dark(#b81d31,#ff6b7d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--red);color:#fff;padding-bottom:0!important}
+header .wrap{display:flex;flex-wrap:wrap;align-items:end;gap:12px 32px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 6px;font-weight:800;display:flex;align-items:center;gap:14px}
+h1 svg{width:.9em;height:.9em;flex:none}
+header p{margin:0 0 16px;max-width:60ch;color:#ffe4e7}
+nav{display:flex;gap:4px;margin-left:auto}
+nav a{color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:12px 12px 0 0;min-height:44px}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+nav a:focus-visible{outline:3px solid var(--yel);outline-offset:-3px}
+h2{font-size:clamp(22px,2.6vw,30px);line-height:1.1;margin:0 0 6px;font-weight:800}
+h3{font-size:18px;margin:0 0 8px;font-weight:700}
+.sub{color:var(--mute);margin:0 0 16px;max-width:70ch}
+.note{font-size:13px;color:var(--mute)}
+section[hidden]{display:none}
+.team{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:24px}
+.slot{all:unset;box-sizing:border-box;cursor:pointer;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:6px;min-height:150px}
+.slot[aria-pressed=true]{border-color:var(--red);box-shadow:0 0 0 3px color-mix(in srgb,var(--red) 25%,transparent)}
+.slot:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.slot b{font-size:18px;line-height:1.15}
+.slot .empty{color:var(--mute)}
+.mini{display:grid;grid-template-columns:2.6em 1fr 2.2em;gap:2px 6px;font-size:13px;align-items:center}
+.mini i{display:block;height:6px;border-radius:3px;background:var(--blue)}
+.chips{display:flex;gap:4px;flex-wrap:wrap}
+.t{display:inline-block;font-size:13px;font-weight:700;color:#fff;padding:1px 8px;border-radius:999px;text-shadow:0 1px 0 rgb(0 0 0/.25)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border-radius:16px;padding:18px;border:1px solid var(--line)}
+.panel+.panel{margin-top:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:10px}
+.row>label{flex:1 1 140px}
+label{display:grid;gap:3px;font-size:13px;font-weight:500;color:var(--mute)}
+input,select,button{font:inherit;font-size:16px;color:var(--ink)}
+input,select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+button{min-height:44px;border-radius:10px;border:0;padding:8px 16px;font-weight:700;cursor:pointer;background:var(--red);color:#fff}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.5;cursor:default}
+table{border-collapse:collapse;width:100%}
+th,td{padding:6px 6px;text-align:left;border-bottom:1px solid var(--line);font-size:15px}
+th{font-size:13px;color:var(--mute);font-weight:500}
+.ev td input{min-height:40px;padding:6px 8px}
+.ev .bar{height:10px;border-radius:5px;background:var(--blue);min-width:2px}
+.ev .stat{font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
+.plus{color:var(--good)}.minus{color:var(--bad)}
+.scroll{overflow-x:auto}
+.big{font-size:clamp(28px,4vw,40px);font-weight:800;line-height:1.05}
+.result{border-left:0;background:var(--bg);border-radius:12px;padding:12px 14px;margin-top:8px}
+.result p{margin:4px 0}
+.good{color:var(--good)}.badt{color:var(--bad)}
+.matrix td,.matrix th{text-align:center;padding:4px;font-size:13px;font-variant-numeric:tabular-nums}
+.matrix td:first-child,.matrix th:first-child{text-align:left}
+.m4{background:#b81d31;color:#fff}.m2{background:color-mix(in srgb,#d7263d 35%,transparent)}.mh{background:color-mix(in srgb,#1d7a46 28%,transparent)}.mq{background:#1d7a46;color:#fff}.m0{background:#2d2d33;color:#fff}
+.sum{font-weight:700}
+.cov{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.cov div{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;border-radius:10px;background:var(--bg);font-size:14px}
+.rank{display:grid;gap:8px;margin:12px 0 4px}
+.rk{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) auto;gap:10px;align-items:center}
+.rk .b{height:26px;border-radius:6px;background:var(--red)}
+.rk:first-child .b{background:var(--yel)}
+.rk span:last-child{font-weight:700;font-variant-numeric:tabular-nums}
+.methods{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.method h3{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.method .out{font-size:24px;font-weight:800;color:var(--redk)}
+.method .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.method p{margin:6px 0 0;font-size:14px;color:var(--mute)}
+.money-head{background:var(--red);color:#fff;padding-top:0!important}
+.money-head .wrap{background:var(--bg);color:var(--ink);border-radius:0 0 18px 18px;padding:4px 0 0}
+@media(prefers-reduced-motion:no-preference){.rk .b,.ev .bar,.mini i{transition:width .25s}}
+@media(max-width:600px){table{font-size:13px}nav a{padding:10px 14px}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <div>
+      <h1><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#fff"/><path d="M2 20a18 18 0 0 1 36 0z" fill="#1b1b1f" opacity=".18"/><rect x="2" y="18" width="36" height="4" fill="#1b1b1f"/><circle cx="20" cy="20" r="7" fill="#1b1b1f"/><circle cx="20" cy="20" r="4" fill="#fff"/></svg>PokeMMO optimizer</h1>
+      <p>Plan EV spreads and team coverage with Gen 5 numbers, then pick the money route that pays best for your time.</p>
+    </div>
+    <nav aria-label="Tools"><a href="#team" id="navTeam">Team &amp; EVs</a><a href="#money" id="navMoney">Money planner</a></nav>
+  </div>
+</header>
+
+<section id="teamView" class="band">
+  <div class="wrap">
+    <div class="team" id="team" aria-label="Team slots"></div>
+    <p class="note" id="sampleNote">Starts with a sample team. Pick a slot to change it; everything you enter is saved in this browser.</p>
+    <div class="grid2">
+      <div>
+        <div class="panel" id="editor">
+          <div class="row">
+            <label>Pokémon<input id="sp" list="dexList" autocomplete="off" spellcheck="false"></label>
+            <label style="flex:0 1 90px">Level<input id="lv" type="number" min="1" max="100" inputmode="numeric"></label>
+          </div>
+          <div class="row">
+            <label>Nature<select id="nat"></select></label>
+            <label>Ability<select id="ab"></select></label>
+            <label>Item<select id="it"></select></label>
+          </div>
+          <div class="chips" id="spTypes" style="margin-bottom:8px"></div>
+          <div class="scroll">
+          <table class="ev">
+            <thead><tr><th>Stat</th><th>Base</th><th style="width:76px">IV</th><th style="width:86px">EV</th><th style="width:30%"></th><th>Total</th></tr></thead>
+            <tbody id="evBody"></tbody>
+          </table>
+          </div>
+          <p class="note" id="evLeft"></p>
+          <div class="row" style="margin:0">
+            <label>Move 1<input id="mv0" list="moveList" autocomplete="off" spellcheck="false"></label>
+            <label>Move 2<input id="mv1" list="moveList" autocomplete="off" spellcheck="false"></label>
+          </div>
+          <div class="row" style="margin:0">
+            <label>Move 3<input id="mv2" list="moveList" autocomplete="off" spellcheck="false"></label>
+            <label>Move 4<input id="mv3" list="moveList" autocomplete="off" spellcheck="false"></label>
+          </div>
+          <div class="row" style="margin:8px 0 0"><button class="ghost" id="undoBtn" type="button">Undo</button><button class="ghost" id="clearBtn" type="button">Empty this slot</button></div>
+        </div>
+
+        <div class="panel">
+          <h3>Damage calc</h3>
+          <p class="note" style="margin-top:0">The selected Pokémon attacks the target below. Gen 5 formula, no field effects beyond weather.</p>
+          <div class="row">
+            <label>Your move<select id="dcMove"></select></label>
+            <label>Target<input id="dcT" list="dexList" autocomplete="off" spellcheck="false"></label>
+          </div>
+          <div class="row">
+            <label>Target HP EVs<input id="dcHp" type="number" min="0" max="252" step="4" inputmode="numeric"></label>
+            <label>Target Def / SpD EVs<input id="dcDf" type="number" min="0" max="252" step="4" inputmode="numeric"></label>
+            <label>Target nature<select id="dcN"><option value="1">Neutral</option><option value="1.1">+ defence</option><option value="0.9">− defence</option></select></label>
+          </div>
+          <div class="row">
+            <label>Target ability<select id="dcAb"></select></label>
+            <label>Weather<select id="dcW"><option value="">None</option><option>Sun</option><option>Rain</option></select></label>
+            <label>Critical hit<select id="dcC"><option value="0">No</option><option value="1">Yes</option></select></label>
+          </div>
+          <div class="result" id="dcOut"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <h3>Speed optimizer</h3>
+          <p class="note" style="margin-top:0">Fewest Speed EVs the selected Pokémon needs to move first.</p>
+          <div class="row">
+            <label>Outspeed<input id="spT" list="dexList" autocomplete="off" spellcheck="false"></label>
+            <label style="flex:0 1 110px">Their EVs<input id="spE" type="number" min="0" max="252" step="4" inputmode="numeric"></label>
+          </div>
+          <div class="row">
+            <label>Their nature<select id="spN"><option value="1.1">+ Speed</option><option value="1">Neutral</option><option value="0.9">− Speed</option></select></label>
+            <label>Their item<select id="spS"><option value="1">None</option><option value="1.5">Choice Scarf</option></select></label>
+          </div>
+          <div class="result" id="spOut"></div>
+        </div>
+
+        <div class="panel">
+          <h3>Bulk optimizer</h3>
+          <p class="note" style="margin-top:0">Fewest HP plus Defence EVs to live through a hit, using the EVs not already spent on other stats.</p>
+          <div class="row">
+            <label>Attacker<input id="bkA" list="dexList" autocomplete="off" spellcheck="false"></label>
+            <label>Their move<input id="bkM" list="moveList" autocomplete="off" spellcheck="false"></label>
+          </div>
+          <div class="row">
+            <label>Their attack EVs<input id="bkE" type="number" min="0" max="252" step="4" inputmode="numeric"></label>
+            <label>Their nature<select id="bkN"><option value="1.1">+ attack</option><option value="1">Neutral</option></select></label>
+            <label>Their item<select id="bkI"><option value="">None</option><option>Choice Band / Specs</option><option>Life Orb</option><option>Expert Belt</option></select></label>
+          </div>
+          <div class="row">
+            <label>Survive<select id="bkH"><option value="1">1 hit</option><option value="2">2 hits</option></select></label>
+            <label>Their ability<select id="bkAb"></select></label>
+          </div>
+          <div class="result" id="bkOut"></div>
+        </div>
+      </div>
+    </div>
+
+    <h2 style="margin-top:36px">Team type check</h2>
+    <p class="sub">How each member takes every attacking type, and which types your moves hit hard. Abilities like Levitate are counted.</p>
+    <div class="grid2">
+      <div class="panel scroll"><table class="matrix" id="matrix"></table></div>
+      <div class="panel"><h3>Move coverage</h3><p class="note" style="margin-top:0" id="covNote"></p><div class="cov" id="cov"></div></div>
+    </div>
+    <p class="note" style="margin-top:20px">Data: Gen 5 base stats, moves and type chart (no Fairy type), compiled from Pokémon Showdown's public data. PokeMMO applies its own balance changes to some Pokémon and moves, so check anything close in game. Damage uses the Gen 5 formula with simplified rounding and can be off by a point.</p>
+  </div>
+</section>
+
+<section id="moneyView" class="band" hidden>
+  <div class="wrap">
+    <h2 id="moneyTitle">Ranked by profit per hour of play</h2>
+    <p class="sub">Every number below is editable. They start as sample figures: replace them with what you actually earn and the prices on your GTL.</p>
+    <div class="rank" id="rank"></div>
+    <p class="note" id="rankNote"></p>
+    <div class="row" style="margin:20px 0 16px"><button id="addM" type="button">Add a custom method</button><button class="ghost" id="resetM" type="button">Reset to sample figures</button></div>
+    <div class="methods" id="methods"></div>
+  </div>
+</section>
+
+<datalist id="dexList"></datalist>
+<datalist id="moveList"></datalist>
+
+<script>
+/*DATA*/
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Math.round(n).toLocaleString();
+const TC={Normal:'#9a9a6e',Fire:'#e6662c',Water:'#4a7ee6',Electric:'#d9a800',Grass:'#4f9e3a',Ice:'#4fb3b0',Fighting:'#b0302a',Poison:'#94409a',Ground:'#b8913c',Flying:'#7f6fd6',Psychic:'#e84a7a',Bug:'#8a9a1a',Rock:'#9e8a32',Ghost:'#5e4a8c',Dragon:'#5a2fe0',Dark:'#5a4a3e',Steel:'#8a8aa8'};
+const chip=t=>t?`<span class="t" style="background:${TC[t]}">${esc(t)}</span>`:'';
+// Gen 5 type chart: attacking type -> {defending: multiplier}
+const CH={};
+TYPES.forEach(a=>CH[a]={});
+const EFF='Normal:Rock.5,Ghost0,Steel.5;Fire:Fire.5,Water.5,Grass2,Ice2,Bug2,Rock.5,Dragon.5,Steel2;Water:Fire2,Water.5,Grass.5,Ground2,Rock2,Dragon.5;Electric:Water2,Electric.5,Grass.5,Ground0,Flying2,Dragon.5;Grass:Fire.5,Water2,Grass.5,Poison.5,Ground2,Flying.5,Bug.5,Rock2,Dragon.5,Steel.5;Ice:Fire.5,Water.5,Grass2,Ice.5,Ground2,Flying2,Dragon2,Steel.5;Fighting:Normal2,Ice2,Poison.5,Flying.5,Psychic.5,Bug.5,Rock2,Ghost0,Dark2,Steel2;Poison:Grass2,Poison.5,Ground.5,Rock.5,Ghost.5,Steel0;Ground:Fire2,Electric2,Grass.5,Poison2,Flying0,Bug.5,Rock2,Steel2;Flying:Electric.5,Grass2,Fighting2,Bug2,Rock.5,Steel.5;Psychic:Fighting2,Poison2,Psychic.5,Dark0,Steel.5;Bug:Fire.5,Grass2,Fighting.5,Poison.5,Flying.5,Psychic2,Ghost.5,Dark2,Steel.5;Rock:Fire2,Ice2,Fighting.5,Ground.5,Flying2,Bug2,Steel.5;Ghost:Normal0,Psychic2,Ghost2,Dark.5,Steel.5;Dragon:Dragon2,Steel.5;Dark:Fighting.5,Psychic2,Ghost2,Dark.5,Steel.5;Steel:Fire.5,Water.5,Electric.5,Ice2,Rock2,Steel.5';
+EFF.split(';').forEach(s=>{const[a,l]=s.split(':');l.split(',').forEach(x=>{const m=x.match(/^([A-Za-z]+)([\d.]+)$/);CH[a][m[1]]=+m[2]})});
+const eff=(at,types)=>types.filter(Boolean).reduce((m,t)=>m*(CH[at][t]??1),1);
+const IMMUNE={Levitate:'Ground','Flash Fire':'Fire','Water Absorb':'Water','Storm Drain':'Water','Dry Skin':'Water','Volt Absorb':'Electric','Lightning Rod':'Electric','Motor Drive':'Electric','Sap Sipper':'Grass'};
+const defMult=(at,mon)=>IMMUNE[mon.ability]===at?0:eff(at,mon.types)*(mon.ability==='Thick Fat'&&(at==='Fire'||at==='Ice')?.5:1)*(mon.ability==='Heatproof'&&at==='Fire'?.5:1);
+
+const DX=new Map(DEX.map(p=>[p[0].toLowerCase(),{name:p[0],types:[p[1],p[2]].filter(Boolean),base:{hp:p[3],atk:p[4],def:p[5],spa:p[6],spd:p[7],spe:p[8]},abilities:p[9].split('|')}]));
+const MV=new Map(MOVES.map(m=>[m[0].toLowerCase(),{name:m[0],type:m[1],cat:m[2]==='P'?'Physical':'Special',bp:m[3],acc:m[4],hits:m[5]}]));
+const sp=n=>DX.get(String(n||'').trim().toLowerCase());
+const mvOf=n=>MV.get(String(n||'').trim().toLowerCase());
+$('dexList').innerHTML=DEX.map(p=>`<option value="${esc(p[0])}">`).join('');
+$('moveList').innerHTML=MOVES.map(m=>`<option value="${esc(m[0])}">`).join('');
+
+const ST=['hp','atk','def','spa','spd','spe'],SL={hp:'HP',atk:'Atk',def:'Def',spa:'SpA',spd:'SpD',spe:'Spe'};
+const NAT=[['Hardy'],['Lonely','atk','def'],['Brave','atk','spe'],['Adamant','atk','spa'],['Naughty','atk','spd'],['Bold','def','atk'],['Docile'],['Relaxed','def','spe'],['Impish','def','spa'],['Lax','def','spd'],['Timid','spe','atk'],['Hasty','spe','def'],['Serious'],['Jolly','spe','spa'],['Naive','spe','spd'],['Modest','spa','atk'],['Mild','spa','def'],['Quiet','spa','spe'],['Bashful'],['Rash','spa','spd'],['Calm','spd','atk'],['Gentle','spd','def'],['Sassy','spd','spe'],['Careful','spd','spa'],['Quirky']];
+const natMult=(n,s)=>{const x=NAT.find(a=>a[0]===n)||NAT[0];return x[1]===s?1.1:x[2]===s?.9:1};
+$('nat').innerHTML=NAT.map(n=>`<option value="${n[0]}">${n[0]}${n[1]?` (+${SL[n[1]]} −${SL[n[2]]})`:''}</option>`).join('');
+const ITEMS=['None','Choice Band','Choice Specs','Choice Scarf','Life Orb','Expert Belt','Leftovers','Focus Sash','Assault Vest'];
+$('it').innerHTML=ITEMS.map(i=>`<option>${i}</option>`).join('');
+
+function stat(base,s,iv,ev,lv,nm){
+  if(s==='hp')return base===1?1:Math.floor((2*base+iv+Math.floor(ev/4))*lv/100)+lv+10;
+  return Math.floor((Math.floor((2*base+iv+Math.floor(ev/4))*lv/100)+5)*nm);
+}
+function stats(m){const d=sp(m.species);if(!d)return null;const o={};ST.forEach(s=>o[s]=stat(d.base[s],s,m.iv[s],m.ev[s],m.lv,natMult(m.nature,s)));return o}
+
+// Gen 5 damage, 16 rolls
+function damage(a,d,mv,o={}){
+  if(!mv||!a||!d)return null;
+  const phys=mv.cat==='Physical';
+  let A=phys?a.st.atk:a.st.spa,D=phys?d.st.def:d.st.spd,bp=mv.bp;
+  if(phys&&(a.ability==='Huge Power'||a.ability==='Pure Power'))A*=2;
+  if((a.item==='Choice Band'&&phys)||(a.item==='Choice Specs'&&!phys))A=Math.floor(A*1.5);
+  if(d.item==='Assault Vest'&&!phys)D=Math.floor(D*1.5);
+  if(d.ability==='Thick Fat'&&(mv.type==='Fire'||mv.type==='Ice'))A=Math.floor(A/2);
+  if(a.ability==='Technician'&&bp<=60)bp=Math.floor(bp*1.5);
+  if(a.ability==='Guts'&&o.burn&&phys)A=Math.floor(A*1.5);
+  const e=defMult(mv.type,d);
+  if(e===0)return{rolls:Array(16).fill(0),eff:0};
+  let base=Math.floor(Math.floor(Math.floor(2*a.lv/5+2)*bp*A/D)/50)+2;
+  if(o.weather==='Rain')base=Math.floor(base*(mv.type==='Water'?1.5:mv.type==='Fire'?.5:1));
+  if(o.weather==='Sun')base=Math.floor(base*(mv.type==='Fire'?1.5:mv.type==='Water'?.5:1));
+  if(o.crit)base*=2;
+  const stab=a.types.includes(mv.type)?(a.ability==='Adaptability'?2:1.5):1;
+  const rolls=[];
+  for(let r=85;r<=100;r++){
+    let x=Math.floor(base*r/100);
+    x=Math.floor(x*stab);x=Math.floor(x*e);
+    if(a.ability==='Tinted Lens'&&e<1)x*=2;
+    if((d.ability==='Filter'||d.ability==='Solid Rock')&&e>1)x=Math.floor(x*.75);
+    if(d.ability==='Multiscale'&&o.full!==false)x=Math.floor(x*.5);
+    if(a.item==='Life Orb')x=Math.floor(x*1.3);
+    if(a.item==='Expert Belt'&&e>1)x=Math.floor(x*1.2);
+    rolls.push(Math.max(1,x));
+  }
+  return{rolls,eff:e};
+}
+// build a combatant
+function mk(name,opt={}){
+  const d=sp(name);if(!d)return null;
+  const lv=opt.lv??50,ev=Object.assign({hp:0,atk:0,def:0,spa:0,spd:0,spe:0},opt.ev||{}),nm=opt.nm||{};
+  const st={};ST.forEach(s=>st[s]=stat(d.base[s],s,31,ev[s],lv,nm[s]||1));
+  return{name:d.name,types:d.types,lv,st,ability:opt.ability??d.abilities[0],item:opt.item||'None'};
+}
+const fromMember=m=>{const d=sp(m.species);if(!d)return null;return{name:d.name,types:d.types,lv:m.lv,st:stats(m),ability:m.ability,item:m.item}};
+
+// ---------- state ----------
+const blank=()=>({species:'',lv:50,nature:'Hardy',ability:'',item:'None',iv:{hp:31,atk:31,def:31,spa:31,spd:31,spe:31},ev:{hp:0,atk:0,def:0,spa:0,spd:0,spe:0},moves:['','','','']});
+const M=(species,nature,ability,item,evs,moves)=>{const b=blank();b.species=species;b.nature=nature;b.ability=ability;b.item=item;evs.forEach((v,i)=>b.ev[ST[i]]=v);b.moves=moves;return b};
+const SAMPLE=()=>[
+  M('Garchomp','Jolly','Rough Skin','Choice Scarf',[4,252,0,0,0,252],['Outrage','Earthquake','Stone Edge','Fire Fang']),
+  M('Rotom-Wash','Bold','Levitate','Leftovers',[252,0,212,0,0,44],['Hydro Pump','Thunderbolt','Volt Switch','Shadow Ball']),
+  M('Ferrothorn','Relaxed','Iron Barbs','Leftovers',[252,0,88,0,168,0],['Power Whip','Rock Tomb','Payback','Bullet Seed']),
+  M('Volcarona','Timid','Flame Body','Life Orb',[0,0,0,252,4,252],['Fiery Dance','Bug Buzz','Giga Drain','Hidden Power']),
+  M('Scizor','Adamant','Technician','Choice Band',[248,252,0,0,8,0],['Bullet Punch','U-turn','Superpower','Pursuit']),
+  M('Hydreigon','Modest','Levitate','Expert Belt',[0,0,0,252,4,252],['Draco Meteor','Dark Pulse','Flamethrower','Earth Power'])];
+let S;
+const KEY='pokemmo-opt-v2';
+try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){S=null}
+const hot=window.claude?.hot?.data;
+if(hot&&hot.team)S=hot;
+if(!S||!Array.isArray(S.team))S={team:SAMPLE(),sel:0,tool:{dcT:'Tyranitar',dcHp:252,dcDf:0,dcN:'1',spT:'Starmie',spE:252,spN:'1.1',spS:'1',bkA:'Excadrill',bkM:'Earthquake',bkE:252,bkN:'1.1',bkH:'1'},money:null,edited:false};
+const hist=[];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+window.claude?.hot?.snapshot?.(()=>S);
+const cur=()=>S.team[S.sel];
+
+// ---------- team strip ----------
+function drawTeam(){
+  $('team').innerHTML=S.team.map((m,i)=>{
+    const d=sp(m.species),st=d&&stats(m);
+    const body=d?`<b>${esc(d.name)}</b><span class="chips">${d.types.map(chip).join('')}</span><span class="mini">${ST.map(s=>`<span>${SL[s]}</span><i style="width:${Math.min(100,st[s]/ (m.lv*4+ (s==='hp'?m.lv:0)) *100).toFixed(0)}%"></i><span>${st[s]}</span>`).join('')}</span>`:`<b class="empty">Empty slot</b><span class="note">Pick to add a Pokémon</span>`;
+    return`<button class="slot" type="button" data-i="${i}" aria-pressed="${i===S.sel}">${body}</button>`}).join('');
+  $('sampleNote').hidden=!!S.edited;
+}
+$('team').addEventListener('click',e=>{const b=e.target.closest('.slot');if(!b)return;S.sel=+b.dataset.i;save();drawAll()});
+
+// ---------- editor ----------
+function drawEditor(){
+  const m=cur(),d=sp(m.species);
+  $('sp').value=m.species;$('lv').value=m.lv;$('nat').value=m.nature;$('it').value=m.item;
+  const abs=d?d.abilities:[];
+  $('ab').innerHTML=abs.map(a=>`<option>${esc(a)}</option>`).join('')||'<option value="">—</option>';
+  if(d&&!abs.includes(m.ability))m.ability=abs[0];
+  $('ab').value=m.ability||'';
+  $('spTypes').innerHTML=d?d.types.map(chip).join(''):'';
+  m.moves.forEach((v,i)=>$('mv'+i).value=v);
+  drawEv();
+}
+function drawEv(){
+  const m=cur(),d=sp(m.species),st=d&&stats(m);
+  $('evBody').innerHTML=ST.map(s=>{const nm=natMult(m.nature,s);const cls=nm>1?'plus':nm<1?'minus':'';
+    return`<tr><td class="${cls}"><b>${SL[s]}</b>${nm>1?' +':nm<1?' −':''}</td><td>${d?d.base[s]:'–'}</td><td><input id="iv-${s}" data-k="iv" data-s="${s}" type="number" min="0" max="31" inputmode="numeric" value="${m.iv[s]}"></td><td><input id="ev-${s}" data-k="ev" data-s="${s}" type="number" min="0" max="252" step="4" inputmode="numeric" value="${m.ev[s]}"></td><td><div class="bar" style="width:${d?Math.min(100,d.base[s]/1.8):0}%"></div></td><td class="stat">${st?st[s]:'–'}</td></tr>`}).join('');
+  const used=ST.reduce((a,s)=>a+m.ev[s],0);
+  $('evLeft').innerHTML=used>510?`<span class="badt">${used} EVs used, ${used-510} over the 510 limit.</span>`:`${used} of 510 EVs used, ${510-used} left.`;
+}
+function snap(){hist.push(JSON.stringify(S.team));if(hist.length>50)hist.shift()}
+function changed(){S.edited=true;save();drawTeam();drawTools();drawMatrix()}
+$('evBody').addEventListener('change',e=>{const t=e.target;if(!t.dataset.k)return;snap();const m=cur();const max=t.dataset.k==='iv'?31:252;m[t.dataset.k][t.dataset.s]=Math.max(0,Math.min(max,Math.round(+t.value||0)));drawEv();changed()});
+$('sp').addEventListener('change',()=>{const d=sp($('sp').value);snap();const m=cur();if(!$('sp').value.trim()){S.team[S.sel]=blank()}else if(d){m.species=d.name;m.ability=d.abilities[0]}else{$('sp').value=m.species;return}drawEditor();changed()});
+$('lv').addEventListener('change',()=>{snap();cur().lv=Math.max(1,Math.min(100,Math.round(+$('lv').value||50)));drawEditor();changed()});
+$('nat').addEventListener('change',()=>{snap();cur().nature=$('nat').value;drawEv();changed()});
+$('ab').addEventListener('change',()=>{snap();cur().ability=$('ab').value;changed()});
+$('it').addEventListener('change',()=>{snap();cur().item=$('it').value;changed()});
+[0,1,2,3].forEach(i=>$('mv'+i).addEventListener('change',()=>{snap();const v=$('mv'+i).value.trim(),m=mvOf(v);cur().moves[i]=m?m.name:v;$('mv'+i).value=cur().moves[i];changed()}));
+$('undoBtn').addEventListener('click',()=>{const h=hist.pop();if(!h)return;S.team=JSON.parse(h);save();drawAll()});
+$('clearBtn').addEventListener('click',()=>{snap();S.team[S.sel]=blank();save();drawAll()});
+
+// ---------- tools ----------
+const T=S.tool;
+['dcT','dcHp','dcDf','dcN','dcW','dcC','spT','spE','spN','spS','bkA','bkM','bkE','bkN','bkI','bkH'].forEach(id=>{if(T[id]!=null)$(id).value=T[id];$(id).addEventListener('change',()=>{const v=$(id).value;const n=id==='dcT'||id==='spT'||id==='bkA'?sp(v)?.name:id==='bkM'?mvOf(v)?.name:null;T[id]=n||v;if(n)$(id).value=n;if(id==='dcT'||id==='bkA')T[id==='dcT'?'dcAb':'bkAb']=null;save();drawTools()})});
+['dcAb','bkAb'].forEach(id=>$(id).addEventListener('change',()=>{T[id]=$(id).value;save();drawTools()}));
+const abOpts=(id,name)=>{const d=sp(name);const a=d?d.abilities:[];$(id).innerHTML=a.map(x=>`<option>${esc(x)}</option>`).join('')||'<option value="">—</option>';if(!a.includes(T[id]))T[id]=a[0]||'';$(id).value=T[id]};
+const ko=(rolls,hp)=>{const max=rolls[15],min=rolls[0];if(!max)return'No damage';for(let n=1;n<=8;n++){const hit=rolls.filter(r=>r*n>=hp).length;if(hit===16)return`Guaranteed ${n}HKO`;if(hit>0)return`${(hit/16*100).toFixed(1)}% chance to ${n}HKO`}return'9 or more hits to KO'};
+const effTxt=e=>e===0?'no effect':e>=4?'4× super effective':e>=2?'super effective':e<=.25?'¼ damage':e<1?'not very effective':'neutral';
+
+function drawTools(){
+  const m=cur(),me=fromMember(m);
+  // damage calc
+  const mvs=m.moves.map(mvOf).filter(Boolean);
+  const prev=$('dcMove').value;
+  $('dcMove').innerHTML=mvs.map(x=>`<option>${esc(x.name)}</option>`).join('')||'<option value="">No damaging moves</option>';
+  if(mvs.some(x=>x.name===prev))$('dcMove').value=prev;
+  abOpts('dcAb',T.dcT);abOpts('bkAb',T.bkA);
+  const mv=mvOf($('dcMove').value);
+  let out='';
+  if(!me)out='<p>Choose a Pokémon for this slot first.</p>';
+  else if(!mv)out='<p>Give this Pokémon a damaging move to calculate.</p>';
+  else{
+    const phys=mv.cat==='Physical',dfn=+$('dcDf').value||0,ev={hp:+$('dcHp').value||0};ev[phys?'def':'spd']=dfn;
+    const nm={};nm[phys?'def':'spd']=+$('dcN').value;
+    const tg=mk(T.dcT,{lv:m.lv,ev,nm,ability:$('dcAb').value});
+    if(!tg)out='<p>Type a target Pokémon.</p>';
+    else{const r=damage(me,tg,mv,{weather:$('dcW').value,crit:$('dcC').value==='1'});const hp=tg.st.hp;
+      const p=x=>(x/hp*100).toFixed(1);
+      out=`<div class="big">${p(r.rolls[0])}–${p(r.rolls[15])}%</div><p>${esc(me.name)}'s ${esc(mv.name)} does ${r.rolls[0]}–${r.rolls[15]} to ${esc(tg.name)} (${hp} HP), ${effTxt(r.eff)}${mv.hits?`, per hit (${esc(mv.hits)} hits)`:''}.</p><p class="sum">${ko(r.rolls,hp)}</p>${mv.acc&&mv.acc<100?`<p class="note">${mv.acc}% accurate.</p>`:''}`}
+  }
+  $('dcOut').innerHTML=out;
+
+  // speed optimizer
+  const d=sp(m.species),tgS=sp(T.spT);
+  if(!d||!tgS)$('spOut').innerHTML='<p>Pick your Pokémon and a target.</p>';
+  else{
+    const their=Math.floor(stat(tgS.base.spe,'spe',31,+$('spE').value||0,m.lv,+$('spN').value)*+$('spS').value);
+    const myMult=m.item==='Choice Scarf'?1.5:1;
+    const need=nm=>{for(let e=0;e<=252;e+=4){if(Math.floor(stat(d.base.spe,'spe',m.iv.spe,e,m.lv,nm)*myMult)>their)return e}return null};
+    const nNow=natMult(m.nature,'spe'),eNow=need(nNow),ePlus=nNow<1.1?need(1.1):null;
+    const now=Math.floor(m.ev.spe>=0?stat(d.base.spe,'spe',m.iv.spe,m.ev.spe,m.lv,nNow)*myMult:0);
+    let h=`<p>${esc(tgS.name)} reaches <b>${their}</b> Speed. You have <b>${now}</b>${myMult>1?' with Choice Scarf':''}.</p>`;
+    if(eNow!=null)h+=`<div class="big">${eNow} EVs</div><p>That's the least Speed EVs to outspeed with your ${esc(m.nature)} nature${eNow<m.ev.spe?`, ${m.ev.spe-eNow} fewer than you're spending now`:eNow>m.ev.spe?`, ${eNow-m.ev.spe} more than now`:''}.</p><button type="button" id="spApply">Set Speed EVs to ${eNow}</button>`;
+    else h+=`<p class="badt sum">Can't outspeed with this nature even at 252 EVs.</p>`;
+    if(ePlus!=null)h+=`<p class="note">With a +Speed nature you'd need ${ePlus} EVs.</p>`;else if(nNow<1.1&&eNow==null)h+=`<p class="note">A +Speed nature doesn't get there either.</p>`;
+    $('spOut').innerHTML=h;
+    $('spApply')?.addEventListener('click',()=>{snap();m.ev.spe=eNow;drawEv();changed()});
+  }
+
+  // bulk optimizer
+  const am=mvOf(T.bkM),aD=sp(T.bkA);
+  if(!d||!am||!aD)$('bkOut').innerHTML='<p>Pick your Pokémon, an attacker and one of its damaging moves.</p>';
+  else{
+    const phys=am.cat==='Physical',ds=phys?'def':'spd',as=phys?'atk':'spa';
+    const aev={};aev[as]=+$('bkE').value||0;const anm={};anm[as]=+$('bkN').value;
+    const iv=$('bkI').value;const item=iv==='Choice Band / Specs'?(phys?'Choice Band':'Choice Specs'):iv||'None';
+    const att=mk(T.bkA,{lv:m.lv,ev:aev,nm:anm,item,ability:$('bkAb').value});
+    const hits=+$('bkH').value;
+    const other=ST.filter(s=>s!=='hp'&&s!==ds).reduce((a,s)=>a+m.ev[s],0);
+    const budget=Math.min(504,510-other);
+    let best=null;
+    for(let h=0;h<=252;h+=4)for(let f=0;f<=252;f+=4){
+      if(h+f>budget)break;
+      if(best&&h+f>=best.t)break;
+      const t=Object.assign({},m,{ev:Object.assign({},m.ev,{hp:h,[ds]:f})});
+      const meD={name:d.name,types:d.types,lv:m.lv,st:stats(t),ability:m.ability,item:m.item};
+      const r=damage(att,meD,am,{full:true});
+      const r2=hits===2?damage(att,meD,am,{full:false}):r;
+      const worst=hits===1?r.rolls[15]:r.rolls[15]+r2.rolls[15];
+      if(worst<meD.st.hp){best={h,f,t:h+f,hp:meD.st.hp,worst};break}
+    }
+    const cm={name:d.name,types:d.types,lv:m.lv,st:stats(m),ability:m.ability,item:m.item};
+    const rc=damage(att,cm,am,{});const pc=x=>(x/cm.st.hp*100).toFixed(1);
+    let h=`<p>Right now ${esc(att.name)}'s ${esc(am.name)} does <b>${pc(rc.rolls[0])}–${pc(rc.rolls[15])}%</b> to you (${effTxt(rc.eff)}).</p>`;
+    if(rc.eff===0)h+='<p class="good sum">You are immune, no EVs needed.</p>';
+    else if(best)h+=`<div class="big">${best.h} HP / ${best.f} ${SL[ds]}</div><p>Least EVs (${best.t}) to survive ${hits===2?'two hits':'the hit'} at the top roll, leaving ${budget-best.t>0?budget-best.t:0} spare from what your other stats don't use.</p><button type="button" id="bkApply">Use this spread</button>`;
+    else h+=`<p class="badt sum">No spread survives ${hits===2?'two hits':'this hit'} within your ${budget} free EVs. Try a ${ds==='def'?'+Def':'+SpD'} nature or fewer EVs elsewhere.</p>`;
+    $('bkOut').innerHTML=h;
+    $('bkApply')?.addEventListener('click',()=>{snap();m.ev.hp=best.h;m.ev[ds]=best.f;drawEv();changed()});
+  }
+}
+$('dcMove').addEventListener('change',drawTools);
+
+// ---------- matrix and coverage ----------
+function drawMatrix(){
+  const mons=S.team.map(m=>{const d=sp(m.species);return d?{name:d.name,types:d.types,ability:m.ability}:null}).filter(Boolean);
+  const cls=v=>v===0?'m0':v>=4?'m4':v>=2?'m2':v<=.25?'mq':v<1?'mh':'';
+  const lab=v=>v===0?'0':v===.25?'¼':v===.5?'½':v===1?'':v+'×';
+  $('matrix').innerHTML=`<thead><tr><th>Attack</th>${mons.map(m=>`<th title="${esc(m.name)}">${esc(m.name.slice(0,4))}</th>`).join('')}<th>Weak</th><th>Resist</th></tr></thead><tbody>`+TYPES.map(t=>{
+    const vs=mons.map(m=>defMult(t,m));const w=vs.filter(v=>v>1).length,r=vs.filter(v=>v<1).length;
+    return`<tr><td>${chip(t)}</td>${vs.map(v=>`<td class="${cls(v)}">${lab(v)}</td>`).join('')}<td class="${w>=3?'badt sum':''}">${w||''}</td><td class="${r?'good':''}">${r||''}</td></tr>`}).join('')+'</tbody>';
+  const moves=[...new Set(S.team.filter(m=>sp(m.species)).flatMap(m=>m.moves.map(mvOf).filter(Boolean).map(x=>x.type)))];
+  const rows=TYPES.map(t=>({t,b:moves.length?Math.max(...moves.map(a=>CH[a][t]??1)):0}));
+  const gaps=rows.filter(r=>r.b<1).map(r=>r.t);
+  $('covNote').textContent=moves.length?`Best multiplier any of your damaging moves gets against each type.${gaps.length?` Nothing hits ${gaps.join(', ')} for neutral damage.`:''} Hidden Power counts as Normal.`:'Add damaging moves to see coverage.';
+  $('cov').innerHTML=rows.map(r=>`<div>${chip(r.t)}<b class="${r.b>=2?'good':r.b<1?'badt':''}">${r.b===0?'—':r.b+'×'}</b></div>`).join('');
+}
+
+// ---------- money ----------
+const MDEF=()=>[
+  {id:'gym',name:'Gym rematches',kind:'run',p:{pay:22000,min:4,cost:1500,cap:8},help:'Payout per leader, minutes per fight, healing cost, rematches you can do per day.'},
+  {id:'e4',name:'Elite Four runs',kind:'run',p:{pay:65000,min:18,cost:6000,cap:1},help:'Payout for the full run, minutes start to finish, healing and items used, runs per day.'},
+  {id:'payday',name:'Pay Day hordes',kind:'payday',p:{lv:60,uses:3,amulet:2,fights:90,costH:15000},help:'Pay Day drops 5 × your level each use; Amulet Coin doubles it. Cost is Ethers, Leppa berries and repels per hour.'},
+  {id:'pickup',name:'Pickup',kind:'pickup',p:{pickers:5,chance:10,enc:140,value:900,costH:8000},help:'Pokémon with Pickup, % chance each finds an item, encounters per hour, average resale value per item, Sweet Scent or PP upkeep per hour.'},
+  {id:'berry',name:'Berry farming',kind:'berry',p:{plots:40,yield:4,price:1100,seed:700,extra:300,grow:44,active:25},help:'Plots, berries per plant, sale price, seed cost and mulch or water cost per plot, hours to grow, minutes spent planting and harvesting.'},
+  {id:'gtl',name:'GTL flipping',kind:'gtl',p:{buy:9500,sell:12500,fee:5,flips:6,minG:60},help:'Buy and sell price per item, listing fee %, flips completed, minutes spent watching listings.'}];
+const LBL={pay:'Payout',min:'Minutes per run',cost:'Cost per run',cap:'Runs per day',lv:'Pay Day user level',uses:'Pay Day uses per fight',amulet:'Amulet Coin multiplier',fights:'Fights per hour',pickers:'Pickup users',chance:'Find chance %',enc:'Battles per hour',value:'Avg item value',plots:'Plots',yield:'Berries per plant',price:'Berry sale price',seed:'Seed cost',extra:'Mulch / water per plot',grow:'Grow time (hours)',active:'Active minutes per cycle',buy:'Buy price',sell:'Sell price',fee:'GTL fee %',flips:'Flips per session',inc:'Income per run',costH:'Cost per hour',minG:'Minutes spent'};
+function calc(x){const p=x.p;
+  switch(x.kind){
+    case'run':{const net=p.pay-p.cost,ph=net*60/Math.max(.1,p.min);return{ph,line:`${fmt(net)} per run. Daily cap ${p.cap} run${p.cap==1?'':'s'}: ${fmt(net*p.cap)} a day in ${fmt(p.min*p.cap)} min.`}}
+    case'payday':{const per=5*p.lv*p.uses*p.amulet;const ph=per*p.fights-p.costH;return{ph,line:`${fmt(per)} per fight before costs.`}}
+    case'pickup':{const items=p.pickers*p.chance/100*p.enc;const ph=items*p.value-p.costH;return{ph,line:`About ${items.toFixed(0)} items an hour.`}}
+    case'berry':{const net=p.plots*(p.yield*p.price-p.seed-p.extra);const ph=net*60/Math.max(1,p.active);return{ph,line:`${fmt(net)} per ${p.grow} h harvest, ${fmt(net*24/Math.max(1,p.grow))} per real day while it grows on its own.`}}
+    case'gtl':{const per=p.sell*(1-p.fee/100)-p.buy;const ph=per*p.flips*60/Math.max(1,p.minG);return{ph,line:`${fmt(per)} margin per item after the fee.${per<=0?' Losing money at these prices.':''}`}}
+    case'custom':{const net=p.inc-p.cost;return{ph:net*60/Math.max(.1,p.min),line:`${fmt(net)} per run.`}}
+  }}
+function drawMoney(){
+  if(!S.money)S.money=MDEF();
+  const res=S.money.map(x=>({x,...calc(x)})).sort((a,b)=>b.ph-a.ph);
+  const top=Math.max(1,...res.map(r=>r.ph));
+  $('rank').innerHTML=res.map(r=>`<div class="rk"><span>${esc(r.x.name)}</span><div class="b" style="width:${Math.max(1,r.ph/top*100)}%"></div><span>${fmt(r.ph)}/h</span></div>`).join('');
+  $('rankNote').textContent=`Best for your time: ${res[0].x.name}. Berry figures are per active hour, since the plants grow while you do something else.`;
+  $('methods').innerHTML=S.money.map((x,i)=>{const r=calc(x);return`<div class="panel method"><h3><span>${x.kind==='custom'?`<input id="mn-${i}" data-i="${i}" data-n="1" value="${esc(x.name)}" aria-label="Method name">`:esc(x.name)}</span><span class="out">${fmt(r.ph)}/h</span></h3><div class="grid">${Object.keys(x.p).map(k=>`<label>${LBL[k]}<input id="m-${i}-${k}" data-i="${i}" data-k="${k}" type="number" inputmode="decimal" value="${x.p[k]}"></label>`).join('')}</div><p>${esc(r.line)}</p><p>${esc(x.help)}</p>${x.kind==='custom'?`<div class="row" style="margin:8px 0 0"><button class="ghost" type="button" data-del="${i}">Remove</button></div>`:''}</div>`}).join('');
+}
+$('methods').addEventListener('change',e=>{const t=e.target,i=+t.dataset.i;if(isNaN(i))return;if(t.dataset.n)S.money[i].name=t.value||'Custom method';else S.money[i].p[t.dataset.k]=+t.value||0;save();const f=document.activeElement?.id;drawMoney();if(f)$(f)?.focus()});
+$('methods').addEventListener('click',e=>{const d=e.target.dataset.del;if(d==null)return;S.money.splice(+d,1);save();drawMoney()});
+$('addM').addEventListener('click',()=>{S.money.push({id:'c'+Date.now(),name:'Custom method',kind:'custom',p:{inc:20000,cost:2000,min:10},help:'Income per run, cost per run, minutes per run.'});save();drawMoney();$('mn-'+(S.money.length-1))?.focus()});
+$('resetM').addEventListener('click',()=>{S.money=MDEF();save();drawMoney()});
+
+// ---------- routing ----------
+function route(){const money=location.hash==='#money';$('teamView').hidden=money;$('moneyView').hidden=!money;$('navTeam').setAttribute('aria-current',money?'false':'page');$('navMoney').setAttribute('aria-current',money?'page':'false');if(money)drawMoney()}
+window.addEventListener('hashchange',route);
+function drawAll(){drawTeam();drawEditor();drawTools();drawMatrix()}
+drawAll();route();
+}
+</script>
+</body>
+</html>

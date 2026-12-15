@@ -1,87 +1,496 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="theme-color" content="#0a0f0c">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>Uma Turn Coach</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=20261213auto">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PokeMMO optimizer</title>
+<meta name="claude:search" content="A PokeMMO planning tool with two tabs: a six-slot team builder with EV and IV spreads, a Gen 5 damage calculator, speed and bulk EV optimizers and team type coverage; and a money planner that ranks farming methods such as gym rematches, Pay Day, Pickup, berries and GTL flipping by profit per hour. Red header band with type-coloured chips and stat bars. Similar to a Showdown damage calc or a team builder spreadsheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121317);--ink:light-dark(#1b1b1f,#ecebef);--mute:light-dark(#5d5d68,#a3a3ae);--line:light-dark(#e3e1e6,#2b2c33);--card:light-dark(#f6f5f7,#1b1c22);--red:#d7263d;--redk:light-dark(#b81d31,#ff5a6e);--blue:light-dark(#1f4e9c,#7fa6ee);--yel:#ffcb05;--good:light-dark(#1d7a46,#5fd393);--bad:light-dark(#b81d31,#ff6b7d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--red);color:#fff;padding-bottom:0!important}
+header .wrap{display:flex;flex-wrap:wrap;align-items:end;gap:12px 32px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 6px;font-weight:800;display:flex;align-items:center;gap:14px}
+h1 svg{width:.9em;height:.9em;flex:none}
+header p{margin:0 0 16px;max-width:60ch;color:#ffe4e7}
+nav{display:flex;gap:4px;margin-left:auto}
+nav a{color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:12px 12px 0 0;min-height:44px}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+nav a:focus-visible{outline:3px solid var(--yel);outline-offset:-3px}
+h2{font-size:clamp(22px,2.6vw,30px);line-height:1.1;margin:0 0 6px;font-weight:800}
+h3{font-size:18px;margin:0 0 8px;font-weight:700}
+.sub{color:var(--mute);margin:0 0 16px;max-width:70ch}
+.note{font-size:13px;color:var(--mute)}
+section[hidden]{display:none}
+.team{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:24px}
+.slot{all:unset;box-sizing:border-box;cursor:pointer;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:6px;min-height:150px}
+.slot[aria-pressed=true]{border-color:var(--red);box-shadow:0 0 0 3px color-mix(in srgb,var(--red) 25%,transparent)}
+.slot:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.slot b{font-size:18px;line-height:1.15}
+.slot .empty{color:var(--mute)}
+.mini{display:grid;grid-template-columns:2.6em 1fr 2.2em;gap:2px 6px;font-size:13px;align-items:center}
+.mini i{display:block;height:6px;border-radius:3px;background:var(--blue)}
+.chips{display:flex;gap:4px;flex-wrap:wrap}
+.t{display:inline-block;font-size:13px;font-weight:700;color:#fff;padding:1px 8px;border-radius:999px;text-shadow:0 1px 0 rgb(0 0 0/.25)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border-radius:16px;padding:18px;border:1px solid var(--line)}
+.panel+.panel{margin-top:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:10px}
+.row>label{flex:1 1 140px}
+label{display:grid;gap:3px;font-size:13px;font-weight:500;color:var(--mute)}
+input,select,button{font:inherit;font-size:16px;color:var(--ink)}
+input,select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+button{min-height:44px;border-radius:10px;border:0;padding:8px 16px;font-weight:700;cursor:pointer;background:var(--red);color:#fff}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.5;cursor:default}
+table{border-collapse:collapse;width:100%}
+th,td{padding:6px 6px;text-align:left;border-bottom:1px solid var(--line);font-size:15px}
+th{font-size:13px;color:var(--mute);font-weight:500}
+.ev td input{min-height:40px;padding:6px 8px}
+.ev .bar{height:10px;border-radius:5px;background:var(--blue);min-width:2px}
+.ev .stat{font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
+.plus{color:var(--good)}.minus{color:var(--bad)}
+.scroll{overflow-x:auto}
+.big{font-size:clamp(28px,4vw,40px);font-weight:800;line-height:1.05}
+.result{border-left:0;background:var(--bg);border-radius:12px;padding:12px 14px;margin-top:8px}
+.result p{margin:4px 0}
+.good{color:var(--good)}.badt{color:var(--bad)}
+.matrix td,.matrix th{text-align:center;padding:4px;font-size:13px;font-variant-numeric:tabular-nums}
+.matrix td:first-child,.matrix th:first-child{text-align:left}
+.m4{background:#b81d31;color:#fff}.m2{background:color-mix(in srgb,#d7263d 35%,transparent)}.mh{background:color-mix(in srgb,#1d7a46 28%,transparent)}.mq{background:#1d7a46;color:#fff}.m0{background:#2d2d33;color:#fff}
+.sum{font-weight:700}
+.cov{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.cov div{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;border-radius:10px;background:var(--bg);font-size:14px}
+.rank{display:grid;gap:8px;margin:12px 0 4px}
+.rk{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) auto;gap:10px;align-items:center}
+.rk .b{height:26px;border-radius:6px;background:var(--red)}
+.rk:first-child .b{background:var(--yel)}
+.rk span:last-child{font-weight:700;font-variant-numeric:tabular-nums}
+.methods{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.method h3{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.method .out{font-size:24px;font-weight:800;color:var(--redk)}
+.method .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.method p{margin:6px 0 0;font-size:14px;color:var(--mute)}
+.money-head{background:var(--red);color:#fff;padding-top:0!important}
+.money-head .wrap{background:var(--bg);color:var(--ink);border-radius:0 0 18px 18px;padding:4px 0 0}
+@media(prefers-reduced-motion:no-preference){.rk .b,.ev .bar,.mini i{transition:width .25s}}
+@media(max-width:600px){table{font-size:13px}nav a{padding:10px 14px}}
+</style>
 </head>
 <body>
-  <div id="app"></div>
-  <script src="data/gametora.js?v=20261213auto"></script>
-  <script src="runaway.js?v=20261213auto"></script>
-  <script src="data/dates.js?v=20261213auto"></script>
-  <script src="data/card-events.js?v=20261213auto"></script>
-  <script src="deck.js?v=20261213auto"></script>
-  <script src="light-hello.js?v=20261213auto"></script>
-  <script src="scenarios.js?v=20261213auto"></script>
-  <script src="conditions.js?v=20261213auto"></script>
-  <script src="grand-masters.js?v=20261213auto"></script>
-  <script src="engine.js?v=20261213auto"></script>
-  <script src="skill-events.js?v=20261213auto"></script>
-  <script src="support-events.js?v=20261213auto"></script>
-  <script src="data/skill-purchases.js?v=20261213auto"></script>
-  <script src="skill-budget.js?v=20261213auto"></script>
-  <script src="skill-opt.js?v=20261213auto"></script>
-  <script src="skill-spec.js?v=20261213auto"></script>
-  <script src="data/skill-styles.js?v=20261213auto"></script>
-  <script src="game8.js?v=20261213auto"></script>
-  <script src="mechanics.js?v=20261213auto"></script>
-  <script src="run-report.js?v=20261213auto"></script>
-  <script src="grand-concert.js?v=20261213auto"></script>
-  <script src="data/presets.js?v=20261213auto"></script>
-  <script src="data/skillvalues/index.js?v=20261213auto"></script>
-  <script src="skill-release.js?v=20261213auto"></script>
-  <script src="card-release.js?v=20261213auto"></script>
-  <script src="optimizer.js?v=20261213auto"></script>
-  <script src="vendor/euophrys.js?v=20261213auto"></script>
-  <script src="data/debuffs.js?v=20261213auto"></script>
-  <script src="parent-prerequisites.js?v=20261213auto"></script>
-  <script src="data/skill-kinds.js?v=20261213auto"></script>
-  <script src="data/skill-positions.js?v=20261213auto"></script>
-  <script src="parent-relevance.js?v=20261213auto"></script>
-  <script src="tiers.js?v=20261213auto"></script>
-  <script src="parent-skills.js?v=20261213auto"></script>
-  <script src="skill-labels.js?v=20261213auto"></script>
-  <script src="data/parent-data.js?v=20261213auto"></script>
-  <script src="rating.js?v=20261213auto"></script>
-  <script src="affinity.js?v=20261213auto"></script>
-  <script src="data/stat-values.js?v=20261213auto"></script>
-  <script src="data/stat-curves.js?v=20261213auto"></script>
-  <script src="stat-ranges.js?v=20261213auto"></script>
-  <script src="scenario-skills.js?v=20261213auto"></script>
-  <script src="data/field-skills.js?v=20261213auto"></script>
-  <script src="data/uma-values.js?v=20261213auto"></script>
-  <script src="data/scenario-decks.js?v=20261213auto"></script>
-  <script src="family.js?v=20261213auto"></script>
-  <script src="veterans.js?v=20261213auto"></script>
-  <script src="data/spark-names.js?v=20261213auto"></script>
-  <script src="rentals.js?v=20261213auto"></script>
-  <script src="family-planner.js?v=20261213auto"></script>
-  <script src="parent-planner.js?v=20261213auto"></script>
-  <script src="data/banners.js?v=20261213auto"></script>
-  <script src="pull-planner.js?v=20261213auto"></script>
-  <script src="pull-values.js?v=20261213auto"></script>
-  <script src="team-maker.js?v=20261213auto"></script>
-  <script src="data/tier-list.js?v=20261213auto"></script>
-  <script src="pull-tab.js?v=20261213auto"></script>
-  <script src="skill-access.js?v=20261213auto"></script>
-  <script src="cm-plan.js?v=20261213auto"></script>
-  <script src="vet-plan.js?v=20261213auto"></script>
-  <script src="data/general-parents.js?v=20261213auto"></script>
-  <script src="general-parents.js?v=20261213auto"></script>
-  <script src="cm-workflow.js?v=20261213auto"></script>
-  <script src="results-store.js?v=20261213auto"></script>
-  <script src="cm-tab.js?v=20261213auto"></script>
-  <script src="cm-log.js?v=20261213auto"></script>
-  <script src="race-skills.js?v=20261213auto"></script>
-  <script src="data/rival-pools.js?v=20261213auto"></script>
-  <script src="field-race.js?v=20261213auto"></script>
-  <script src="ui.js?v=20261213auto"></script>
-  <script src="app.js?v=20261213auto"></script>
+<header class="band">
+  <div class="wrap">
+    <div>
+      <h1><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#fff"/><path d="M2 20a18 18 0 0 1 36 0z" fill="#1b1b1f" opacity=".18"/><rect x="2" y="18" width="36" height="4" fill="#1b1b1f"/><circle cx="20" cy="20" r="7" fill="#1b1b1f"/><circle cx="20" cy="20" r="4" fill="#fff"/></svg>PokeMMO optimizer</h1>
+      <p>Plan EV spreads and team coverage with Gen 5 numbers, then pick the money route that pays best for your time.</p>
+    </div>
+    <nav aria-label="Tools"><a href="#team" id="navTeam">Team &amp; EVs</a><a href="#money" id="navMoney">Money planner</a></nav>
+  </div>
+</header>
+
+<section id="teamView" class="band">
+  <div class="wrap">
+    <div class="team" id="team" aria-label="Team slots"></div>
+    <p class="note" id="sampleNote">Starts with a sample team. Pick a slot to change it; everything you enter is saved in this browser.</p>
+    <div class="grid2">
+      <div>
+        <div class="panel" id="editor">
+          <div class="row">
+            <label>Pokémon<input id="sp" list="dexList" autocomplete="off" spellcheck="false"></label>
+            <label style="flex:0 1 90px">Level<input id="lv" type="number" min="1" max="100" inputmode="numeric"></label>
+          </div>
+          <div class="row">
+            <label>Nature<select id="nat"></select></label>
+            <label>Ability<select id="ab"></select></label>
+            <label>Item<select id="it"></select></label>
+          </div>
+          <div class="chips" id="spTypes" style="margin-bottom:8px"></div>
+          <div class="scroll">
+          <table class="ev">
+            <thead><tr><th>Stat</th><th>Base</th><th style="width:76px">IV</th><th style="width:86px">EV</th><th style="width:30%"></th><th>Total</th></tr></thead>
+            <tbody id="evBody"></tbody>
+          </table>
+          </div>
+          <p class="note" id="evLeft"></p>
+          <div class="row" style="margin:0">
+            <label>Move 1<input id="mv0" list="moveList" autocomplete="off" spellcheck="false"></label>
+            <label>Move 2<input id="mv1" list="moveList" autocomplete="off" spellcheck="false"></label>
+          </div>
+          <div class="row" style="margin:0">
+            <label>Move 3<input id="mv2" list="moveList" autocomplete="off" spellcheck="false"></label>
+            <label>Move 4<input id="mv3" list="moveList" autocomplete="off" spellcheck="false"></label>
+          </div>
+          <div class="row" style="margin:8px 0 0"><button class="ghost" id="undoBtn" type="button">Undo</button><button class="ghost" id="clearBtn" type="button">Empty this slot</button></div>
+        </div>
+
+        <div class="panel">
+          <h3>Damage calc</h3>
+          <p class="note" style="margin-top:0">The selected Pokémon attacks the target below. Gen 5 formula, no field effects beyond weather.</p>
+          <div class="row">
+            <label>Your move<select id="dcMove"></select></label>
+            <label>Target<input id="dcT" list="dexList" autocomplete="off" spellcheck="false"></label>
+          </div>
+          <div class="row">
+            <label>Target HP EVs<input id="dcHp" type="number" min="0" max="252" step="4" inputmode="numeric"></label>
+            <label>Target Def / SpD EVs<input id="dcDf" type="number" min="0" max="252" step="4" inputmode="numeric"></label>
+            <label>Target nature<select id="dcN"><option value="1">Neutral</option><option value="1.1">+ defence</option><option value="0.9">− defence</option></select></label>
+          </div>
+          <div class="row">
+            <label>Target ability<select id="dcAb"></select></label>
+            <label>Weather<select id="dcW"><option value="">None</option><option>Sun</option><option>Rain</option></select></label>
+            <label>Critical hit<select id="dcC"><option value="0">No</option><option value="1">Yes</option></select></label>
+          </div>
+          <div class="result" id="dcOut"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <h3>Speed optimizer</h3>
+          <p class="note" style="margin-top:0">Fewest Speed EVs the selected Pokémon needs to move first.</p>
+          <div class="row">
+            <label>Outspeed<input id="spT" list="dexList" autocomplete="off" spellcheck="false"></label>
+            <label style="flex:0 1 110px">Their EVs<input id="spE" type="number" min="0" max="252" step="4" inputmode="numeric"></label>
+          </div>
+          <div class="row">
+            <label>Their nature<select id="spN"><option value="1.1">+ Speed</option><option value="1">Neutral</option><option value="0.9">− Speed</option></select></label>
+            <label>Their item<select id="spS"><option value="1">None</option><option value="1.5">Choice Scarf</option></select></label>
+          </div>
+          <div class="result" id="spOut"></div>
+        </div>
+
+        <div class="panel">
+          <h3>Bulk optimizer</h3>
+          <p class="note" style="margin-top:0">Fewest HP plus Defence EVs to live through a hit, using the EVs not already spent on other stats.</p>
+          <div class="row">
+            <label>Attacker<input id="bkA" list="dexList" autocomplete="off" spellcheck="false"></label>
+            <label>Their move<input id="bkM" list="moveList" autocomplete="off" spellcheck="false"></label>
+          </div>
+          <div class="row">
+            <label>Their attack EVs<input id="bkE" type="number" min="0" max="252" step="4" inputmode="numeric"></label>
+            <label>Their nature<select id="bkN"><option value="1.1">+ attack</option><option value="1">Neutral</option></select></label>
+            <label>Their item<select id="bkI"><option value="">None</option><option>Choice Band / Specs</option><option>Life Orb</option><option>Expert Belt</option></select></label>
+          </div>
+          <div class="row">
+            <label>Survive<select id="bkH"><option value="1">1 hit</option><option value="2">2 hits</option></select></label>
+            <label>Their ability<select id="bkAb"></select></label>
+          </div>
+          <div class="result" id="bkOut"></div>
+        </div>
+      </div>
+    </div>
+
+    <h2 style="margin-top:36px">Team type check</h2>
+    <p class="sub">How each member takes every attacking type, and which types your moves hit hard. Abilities like Levitate are counted.</p>
+    <div class="grid2">
+      <div class="panel scroll"><table class="matrix" id="matrix"></table></div>
+      <div class="panel"><h3>Move coverage</h3><p class="note" style="margin-top:0" id="covNote"></p><div class="cov" id="cov"></div></div>
+    </div>
+    <p class="note" style="margin-top:20px">Data: Gen 5 base stats, moves and type chart (no Fairy type), compiled from Pokémon Showdown's public data. PokeMMO applies its own balance changes to some Pokémon and moves, so check anything close in game. Damage uses the Gen 5 formula with simplified rounding and can be off by a point.</p>
+  </div>
+</section>
+
+<section id="moneyView" class="band" hidden>
+  <div class="wrap">
+    <h2 id="moneyTitle">Ranked by profit per hour of play</h2>
+    <p class="sub">Every number below is editable. They start as sample figures: replace them with what you actually earn and the prices on your GTL.</p>
+    <div class="rank" id="rank"></div>
+    <p class="note" id="rankNote"></p>
+    <div class="row" style="margin:20px 0 16px"><button id="addM" type="button">Add a custom method</button><button class="ghost" id="resetM" type="button">Reset to sample figures</button></div>
+    <div class="methods" id="methods"></div>
+  </div>
+</section>
+
+<datalist id="dexList"></datalist>
+<datalist id="moveList"></datalist>
+
+<script>
+const DEX=[["Abomasnow","Grass","Ice",90,92,75,92,85,60,"Snow Warning|Soundproof"],["Abra","Psychic","",25,20,15,105,55,90,"Synchronize|Inner Focus|Magic Guard"],["Absol","Dark","",65,130,60,75,60,75,"Pressure|Super Luck|Justified"],["Accelgor","Bug","",80,70,40,100,60,145,"Hydration|Sticky Hold|Unburden"],["Aerodactyl","Rock","Flying",80,105,65,60,75,130,"Rock Head|Pressure|Unnerve"],["Aggron","Steel","Rock",70,110,180,60,60,50,"Sturdy|Rock Head|Heavy Metal"],["Aipom","Normal","",55,70,55,40,55,85,"Run Away|Pickup|Skill Link"],["Alakazam","Psychic","",55,50,45,135,85,120,"Synchronize|Inner Focus|Magic Guard"],["Alomomola","Water","",165,75,80,40,45,65,"Healer|Hydration|Regenerator"],["Altaria","Dragon","Flying",75,70,90,70,105,80,"Natural Cure|Cloud Nine"],["Ambipom","Normal","",75,100,66,60,66,115,"Technician|Pickup|Skill Link"],["Amoonguss","Grass","Poison",114,85,70,85,80,30,"Effect Spore|Regenerator"],["Ampharos","Electric","",90,75,75,115,90,55,"Static|Plus"],["Anorith","Rock","Bug",45,95,50,40,50,75,"Battle Armor|Swift Swim"],["Arbok","Poison","",60,95,69,65,79,80,"Intimidate|Shed Skin|Unnerve"],["Arcanine","Fire","",90,110,80,100,80,95,"Intimidate|Flash Fire|Justified"],["Arceus","Normal","",120,120,120,120,120,120,"Multitype"],["Archen","Rock","Flying",55,112,45,74,45,70,"Defeatist"],["Archeops","Rock","Flying",75,140,65,112,65,110,"Defeatist"],["Ariados","Bug","Poison",70,90,70,60,70,40,"Swarm|Insomnia|Sniper"],["Armaldo","Rock","Bug",75,125,100,70,80,45,"Battle Armor|Swift Swim"],["Aron","Steel","Rock",50,70,100,40,40,30,"Sturdy|Rock Head|Heavy Metal"],["Articuno","Ice","Flying",90,85,100,95,125,85,"Pressure|Snow Cloak"],["Audino","Normal","",103,60,86,60,86,50,"Healer|Regenerator|Klutz"],["Axew","Dragon","",46,87,60,30,40,57,"Rivalry|Mold Breaker|Unnerve"],["Azelf","Psychic","",75,125,70,125,70,115,"Levitate"],["Azumarill","Water","",100,50,80,50,80,50,"Thick Fat|Huge Power|Sap Sipper"],["Azurill","Normal","",50,20,40,20,40,20,"Thick Fat|Huge Power|Sap Sipper"],["Bagon","Dragon","",45,75,60,40,30,50,"Rock Head|Sheer Force"],["Baltoy","Ground","Psychic",40,40,55,40,70,55,"Levitate"],["Banette","Ghost","",64,115,65,83,63,65,"Insomnia|Frisk|Cursed Body"],["Barboach","Water","Ground",50,48,43,46,41,60,"Oblivious|Anticipation|Hydration"],["Basculin","Water","",70,92,65,80,55,98,"Reckless|Adaptability|Mold Breaker"],["Basculin-Blue-Striped","Water","",70,92,65,80,55,98,"Rock Head|Adaptability|Mold Breaker|Reckless"],["Bastiodon","Rock","Steel",60,52,168,47,138,30,"Sturdy|Soundproof"],["Bayleef","Grass","",60,62,80,63,80,60,"Overgrow|Leaf Guard"],["Beartic","Ice","",95,130,80,70,80,50,"Snow Cloak|Slush Rush|Swift Swim"],["Beautifly","Bug","Flying",60,70,50,90,50,65,"Swarm|Rivalry"],["Beedrill","Bug","Poison",65,80,40,45,80,75,"Swarm|Sniper"],["Beheeyem","Psychic","",75,75,75,125,95,40,"Telepathy|Synchronize|Analytic"],["Beldum","Steel","Psychic",40,55,80,35,60,30,"Clear Body|Light Metal"],["Bellossom","Grass","",75,80,85,90,100,50,"Chlorophyll|Healer"],["Bellsprout","Grass","Poison",50,75,35,70,30,40,"Chlorophyll|Gluttony"],["Bibarel","Normal","Water",79,85,60,55,60,71,"Simple|Unaware|Moody"],["Bidoof","Normal","",59,45,40,35,40,31,"Simple|Unaware|Moody"],["Bisharp","Dark","Steel",65,125,100,60,70,70,"Defiant|Inner Focus|Pressure"],["Blastoise","Water","",79,83,100,85,105,78,"Torrent|Rain Dish"],["Blaziken","Fire","Fighting",80,120,70,110,70,80,"Blaze|Speed Boost"],["Blissey","Normal","",255,10,10,75,135,55,"Natural Cure|Serene Grace|Healer"],["Blitzle","Electric","",45,60,32,50,32,76,"Lightning Rod|Motor Drive|Sap Sipper"],["Boldore","Rock","",70,105,105,50,40,20,"Sturdy|Weak Armor|Sand Force"],["Bonsly","Rock","",50,80,95,10,45,10,"Sturdy|Rock Head|Rattled"],["Bouffalant","Normal","",95,110,95,40,95,55,"Reckless|Sap Sipper|Soundproof"],["Braviary","Normal","Flying",100,123,75,57,75,80,"Keen Eye|Sheer Force|Defiant"],["Breloom","Grass","Fighting",60,130,80,60,60,70,"Effect Spore|Poison Heal|Technician"],["Bronzong","Steel","Psychic",67,89,116,79,116,33,"Levitate|Heatproof|Heavy Metal"],["Bronzor","Steel","Psychic",57,24,86,24,86,23,"Levitate|Heatproof|Heavy Metal"],["Budew","Grass","Poison",40,30,35,50,70,55,"Natural Cure|Poison Point|Leaf Guard"],["Buizel","Water","",55,65,35,60,30,85,"Swift Swim|Water Veil"],["Bulbasaur","Grass","Poison",45,49,49,65,65,45,"Overgrow|Chlorophyll"],["Buneary","Normal","",55,66,44,44,56,85,"Run Away|Klutz|Limber"],["Burmy","Bug","",40,29,45,29,45,36,"Shed Skin|Overcoat"],["Butterfree","Bug","Flying",60,45,50,80,80,70,"Compound Eyes|Tinted Lens"],["Cacnea","Grass","",50,85,40,85,40,35,"Sand Veil|Water Absorb"],["Cacturne","Grass","Dark",70,115,60,115,60,55,"Sand Veil|Water Absorb"],["Camerupt","Fire","Ground",70,100,70,105,75,40,"Magma Armor|Solid Rock|Anger Point"],["Carnivine","Grass","",74,100,72,90,72,46,"Levitate"],["Carracosta","Water","Rock",74,108,133,83,65,32,"Solid Rock|Sturdy|Swift Swim"],["Carvanha","Water","Dark",45,90,20,65,20,65,"Rough Skin|Speed Boost"],["Cascoon","Bug","",50,35,55,25,25,15,"Shed Skin"],["Castform","Normal","",70,70,70,70,70,70,"Forecast"],["Castform-Rainy","Water","",70,70,70,70,70,70,"Forecast"],["Castform-Snowy","Ice","",70,70,70,70,70,70,"Forecast"],["Castform-Sunny","Fire","",70,70,70,70,70,70,"Forecast"],["Caterpie","Bug","",45,30,35,20,20,45,"Shield Dust|Run Away"],["Celebi","Psychic","Grass",100,100,100,100,100,100,"Natural Cure"],["Chandelure","Ghost","Fire",60,55,90,145,90,80,"Flash Fire|Flame Body|Shadow Tag"],["Chansey","Normal","",250,5,5,35,105,50,"Natural Cure|Serene Grace|Healer"],["Charizard","Fire","Flying",78,84,78,109,85,100,"Blaze|Solar Power"],["Charmander","Fire","",39,52,43,60,50,65,"Blaze|Solar Power"],["Charmeleon","Fire","",58,64,58,80,65,80,"Blaze|Solar Power"],["Chatot","Normal","Flying",76,65,45,92,42,91,"Keen Eye|Tangled Feet|Big Pecks"],["Cherrim","Grass","",70,60,70,87,78,85,"Flower Gift"],["Cherubi","Grass","",45,35,45,62,53,35,"Chlorophyll"],["Chikorita","Grass","",45,49,65,49,65,45,"Overgrow|Leaf Guard"],["Chimchar","Fire","",44,58,44,58,44,61,"Blaze|Iron Fist"],["Chimecho","Psychic","",75,50,80,95,90,65,"Levitate"],["Chinchou","Water","Electric",75,38,38,56,56,67,"Volt Absorb|Illuminate|Water Absorb"],["Chingling","Psychic","",45,30,50,65,50,45,"Levitate"],["Cinccino","Normal","",75,95,60,65,60,115,"Cute Charm|Technician|Skill Link"],["Clamperl","Water","",35,64,85,74,55,32,"Shell Armor|Rattled"],["Claydol","Ground","Psychic",60,70,105,70,120,75,"Levitate"],["Clefable","Normal","",95,70,73,85,90,60,"Cute Charm|Magic Guard|Unaware"],["Clefairy","Normal","",70,45,48,60,65,35,"Cute Charm|Magic Guard|Friend Guard"],["Cleffa","Normal","",50,25,28,45,55,15,"Cute Charm|Magic Guard|Friend Guard"],["Cloyster","Water","Ice",50,95,180,85,45,70,"Shell Armor|Skill Link|Overcoat"],["Cobalion","Steel","Fighting",91,90,129,90,72,108,"Justified"],["Cofagrigus","Ghost","",58,50,145,95,105,30,"Mummy"],["Combee","Bug","Flying",30,30,42,30,42,70,"Honey Gather|Hustle"],["Combusken","Fire","Fighting",60,85,60,85,60,55,"Blaze|Speed Boost"],["Conkeldurr","Fighting","",105,140,95,55,65,45,"Guts|Sheer Force|Iron Fist"],["Corphish","Water","",43,80,65,50,35,35,"Hyper Cutter|Shell Armor|Adaptability"],["Corsola","Water","Rock",65,55,95,65,95,35,"Hustle|Natural Cure|Regenerator"],["Cottonee","Grass","",40,27,60,37,50,66,"Prankster|Infiltrator|Chlorophyll"],["Cradily","Rock","Grass",86,81,97,81,107,43,"Suction Cups|Storm Drain"],["Cranidos","Rock","",67,125,40,30,30,58,"Mold Breaker|Sheer Force"],["Crawdaunt","Water","Dark",63,120,85,90,55,55,"Hyper Cutter|Shell Armor|Adaptability"],["Cresselia","Psychic","",120,70,110,75,120,85,"Levitate"],["Croagunk","Poison","Fighting",48,61,40,61,40,50,"Anticipation|Dry Skin|Poison Touch"],["Crobat","Poison","Flying",85,90,80,70,80,130,"Inner Focus|Infiltrator"],["Croconaw","Water","",65,80,80,59,63,58,"Torrent|Sheer Force"],["Crustle","Bug","Rock",70,105,125,65,75,45,"Sturdy|Shell Armor|Weak Armor"],["Cryogonal","Ice","",80,50,50,95,135,105,"Levitate"],["Cubchoo","Ice","",55,70,40,60,40,40,"Snow Cloak|Slush Rush|Rattled"],["Cubone","Ground","",50,50,95,40,50,35,"Rock Head|Lightning Rod|Battle Armor"],["Cyndaquil","Fire","",39,52,43,60,50,65,"Blaze|Flash Fire"],["Darkrai","Dark","",70,90,90,135,90,125,"Bad Dreams"],["Darmanitan","Fire","",105,140,55,30,55,95,"Sheer Force|Zen Mode"],["Darmanitan-Zen","Fire","Psychic",105,30,105,140,105,55,"Zen Mode"],["Darumaka","Fire","",70,90,45,15,45,50,"Hustle|Inner Focus"],["Deerling","Normal","Grass",60,60,50,40,50,75,"Chlorophyll|Sap Sipper|Serene Grace"],["Deino","Dark","Dragon",52,65,50,45,50,38,"Hustle"],["Delcatty","Normal","",70,65,65,55,55,90,"Cute Charm|Normalize|Wonder Skin"],["Delibird","Ice","Flying",45,55,45,65,45,75,"Vital Spirit|Hustle|Insomnia"],["Deoxys","Psychic","",50,150,50,150,50,150,"Pressure"],["Deoxys-Attack","Psychic","",50,180,20,180,20,150,"Pressure"],["Deoxys-Defense","Psychic","",50,70,160,70,160,90,"Pressure"],["Deoxys-Speed","Psychic","",50,95,90,95,90,180,"Pressure"],["Dewgong","Water","Ice",90,70,80,70,95,70,"Thick Fat|Hydration|Ice Body"],["Dewott","Water","",75,75,60,83,60,60,"Torrent|Shell Armor"],["Dialga","Steel","Dragon",100,120,120,150,100,90,"Pressure|Telepathy"],["Diglett","Ground","",10,55,25,35,45,95,"Sand Veil|Arena Trap|Sand Force"],["Ditto","Normal","",48,48,48,48,48,48,"Limber|Imposter"],["Dodrio","Normal","Flying",60,110,70,60,60,110,"Run Away|Early Bird|Tangled Feet"],["Doduo","Normal","Flying",35,85,45,35,35,75,"Run Away|Early Bird|Tangled Feet"],["Donphan","Ground","",90,120,120,60,60,50,"Sturdy|Sand Veil"],["Dragonair","Dragon","",61,84,65,70,70,70,"Shed Skin|Marvel Scale"],["Dragonite","Dragon","Flying",91,134,95,100,100,80,"Inner Focus|Multiscale"],["Drapion","Poison","Dark",70,90,110,60,75,95,"Battle Armor|Sniper|Keen Eye"],["Dratini","Dragon","",41,64,45,50,50,50,"Shed Skin|Marvel Scale"],["Drifblim","Ghost","Flying",150,80,44,90,54,80,"Aftermath|Unburden|Flare Boost"],["Drifloon","Ghost","Flying",90,50,34,60,44,70,"Aftermath|Unburden|Flare Boost"],["Drilbur","Ground","",60,85,40,30,45,68,"Sand Rush|Sand Force|Mold Breaker"],["Drowzee","Psychic","",60,48,45,43,90,42,"Insomnia|Forewarn|Inner Focus"],["Druddigon","Dragon","",77,120,90,60,90,48,"Rough Skin|Sheer Force|Mold Breaker"],["Ducklett","Water","Flying",62,44,50,44,50,55,"Keen Eye|Big Pecks|Hydration"],["Dugtrio","Ground","",35,100,50,50,70,120,"Sand Veil|Arena Trap|Sand Force"],["Dunsparce","Normal","",100,70,70,65,65,45,"Serene Grace|Run Away|Rattled"],["Duosion","Psychic","",65,40,50,125,60,30,"Overcoat|Magic Guard|Regenerator"],["Durant","Bug","Steel",58,109,112,48,48,109,"Swarm|Hustle|Truant"],["Dusclops","Ghost","",40,70,130,60,130,25,"Pressure"],["Dusknoir","Ghost","",45,100,135,65,135,45,"Pressure"],["Duskull","Ghost","",20,40,90,30,90,25,"Levitate"],["Dustox","Bug","Poison",60,50,70,50,90,65,"Shield Dust|Compound Eyes"],["Dwebble","Bug","Rock",50,65,85,35,35,55,"Sturdy|Shell Armor|Weak Armor"],["Eelektrik","Electric","",65,85,70,75,70,40,"Levitate"],["Eelektross","Electric","",85,115,80,105,80,50,"Levitate"],["Eevee","Normal","",55,55,50,45,65,55,"Run Away|Adaptability|Anticipation"],["Ekans","Poison","",35,60,44,40,54,55,"Intimidate|Shed Skin|Unnerve"],["Electabuzz","Electric","",65,83,57,95,85,105,"Static|Vital Spirit"],["Electivire","Electric","",75,123,67,95,85,95,"Motor Drive|Vital Spirit"],["Electrike","Electric","",40,45,40,65,40,65,"Static|Lightning Rod|Minus"],["Electrode","Electric","",60,50,70,80,80,150,"Soundproof|Static|Aftermath"],["Elekid","Electric","",45,63,37,65,55,95,"Static|Vital Spirit"],["Elgyem","Psychic","",55,55,55,85,55,30,"Telepathy|Synchronize|Analytic"],["Emboar","Fire","Fighting",110,123,65,100,65,65,"Blaze|Reckless"],["Emolga","Electric","Flying",55,75,60,75,60,103,"Static|Motor Drive"],["Empoleon","Water","Steel",84,86,88,111,101,60,"Torrent|Competitive"],["Entei","Fire","",115,115,85,90,75,100,"Pressure|Inner Focus"],["Escavalier","Bug","Steel",70,135,105,60,105,20,"Swarm|Shell Armor|Overcoat"],["Espeon","Psychic","",65,65,60,130,95,110,"Synchronize|Magic Bounce"],["Excadrill","Ground","Steel",110,135,60,50,65,88,"Sand Rush|Sand Force|Mold Breaker"],["Exeggcute","Grass","Psychic",60,40,80,60,45,40,"Chlorophyll|Harvest"],["Exeggutor","Grass","Psychic",95,95,85,125,75,55,"Chlorophyll|Harvest"],["Exploud","Normal","",104,91,63,91,63,68,"Soundproof|Scrappy"],["Farfetch’d","Normal","Flying",52,90,55,58,62,60,"Keen Eye|Inner Focus|Defiant"],["Fearow","Normal","Flying",65,90,65,61,61,100,"Keen Eye|Sniper"],["Feebas","Water","",20,15,20,10,55,80,"Swift Swim|Adaptability"],["Feraligatr","Water","",85,105,100,79,83,78,"Torrent|Sheer Force"],["Ferroseed","Grass","Steel",44,50,91,24,86,10,"Iron Barbs"],["Ferrothorn","Grass","Steel",74,94,131,54,116,20,"Iron Barbs"],["Finneon","Water","",49,49,56,49,61,66,"Swift Swim|Storm Drain|Water Veil"],["Flaaffy","Electric","",70,55,55,80,60,45,"Static|Plus"],["Flareon","Fire","",65,130,60,95,110,65,"Flash Fire|Guts"],["Floatzel","Water","",85,105,55,85,50,115,"Swift Swim|Water Veil"],["Flygon","Ground","Dragon",80,100,80,80,80,100,"Levitate"],["Foongus","Grass","Poison",69,55,45,55,55,15,"Effect Spore|Regenerator"],["Forretress","Bug","Steel",75,90,140,60,60,40,"Sturdy|Overcoat"],["Fraxure","Dragon","",66,117,70,40,50,67,"Rivalry|Mold Breaker|Unnerve"],["Frillish","Water","Ghost",55,40,50,65,85,40,"Water Absorb|Cursed Body|Damp"],["Froslass","Ice","Ghost",70,80,70,80,70,110,"Snow Cloak|Cursed Body"],["Furret","Normal","",85,76,64,45,55,90,"Run Away|Keen Eye|Frisk"],["Gabite","Dragon","Ground",68,90,65,50,55,82,"Sand Veil|Rough Skin"],["Gallade","Psychic","Fighting",68,125,65,65,115,80,"Steadfast|Sharpness|Justified"],["Galvantula","Bug","Electric",70,77,60,97,60,108,"Compound Eyes|Unnerve|Swarm"],["Garbodor","Poison","",80,95,82,60,82,75,"Stench|Weak Armor|Aftermath"],["Garchomp","Dragon","Ground",108,130,95,80,85,102,"Sand Veil|Rough Skin"],["Gardevoir","Psychic","",68,65,65,125,115,80,"Synchronize|Trace|Telepathy"],["Gastly","Ghost","Poison",30,35,30,100,35,80,"Levitate"],["Gastrodon","Water","Ground",111,83,68,92,82,39,"Sticky Hold|Storm Drain|Sand Force"],["Genesect","Bug","Steel",71,120,95,120,95,99,"Download"],["Gengar","Ghost","Poison",60,65,60,130,75,110,"Cursed Body"],["Geodude","Rock","Ground",40,80,100,30,30,20,"Rock Head|Sturdy|Sand Veil"],["Gible","Dragon","Ground",58,70,45,40,45,42,"Sand Veil|Rough Skin"],["Gigalith","Rock","",85,135,130,60,70,25,"Sturdy|Sand Stream|Sand Force"],["Girafarig","Normal","Psychic",70,80,65,90,65,85,"Inner Focus|Early Bird|Sap Sipper"],["Giratina","Ghost","Dragon",150,100,120,100,120,90,"Pressure|Telepathy"],["Giratina-Origin","Ghost","Dragon",150,120,100,120,100,90,"Levitate"],["Glaceon","Ice","",65,60,110,130,95,65,"Snow Cloak|Ice Body"],["Glalie","Ice","",80,80,80,80,80,80,"Inner Focus|Ice Body|Moody"],["Glameow","Normal","",49,55,42,42,37,85,"Limber|Own Tempo|Keen Eye"],["Gligar","Ground","Flying",65,75,105,35,65,85,"Hyper Cutter|Sand Veil|Immunity"],["Gliscor","Ground","Flying",75,95,125,45,75,95,"Hyper Cutter|Sand Veil|Poison Heal"],["Gloom","Grass","Poison",60,65,70,85,75,40,"Chlorophyll|Stench"],["Golbat","Poison","Flying",75,80,70,65,75,90,"Inner Focus|Infiltrator"],["Goldeen","Water","",45,67,60,35,50,63,"Swift Swim|Water Veil|Lightning Rod"],["Golduck","Water","",80,82,78,95,80,85,"Damp|Cloud Nine|Swift Swim"],["Golem","Rock","Ground",80,110,130,55,65,45,"Rock Head|Sturdy|Sand Veil"],["Golett","Ground","Ghost",59,74,50,35,50,35,"Iron Fist|Klutz|No Guard"],["Golurk","Ground","Ghost",89,124,80,55,80,55,"Iron Fist|Klutz|No Guard"],["Gorebyss","Water","",55,84,105,114,75,52,"Swift Swim|Hydration"],["Gothita","Psychic","",45,30,50,55,65,45,"Frisk|Competitive|Shadow Tag"],["Gothitelle","Psychic","",70,55,95,95,110,65,"Frisk|Shadow Tag"],["Gothorita","Psychic","",60,45,70,75,85,55,"Frisk|Shadow Tag"],["Granbull","Normal","",90,120,75,60,60,45,"Intimidate|Quick Feet|Rattled"],["Graveler","Rock","Ground",55,95,115,45,45,35,"Rock Head|Sturdy|Sand Veil"],["Grimer","Poison","",80,80,50,40,50,25,"Stench|Sticky Hold|Poison Touch"],["Grotle","Grass","",75,89,85,55,65,36,"Overgrow|Shell Armor"],["Groudon","Ground","",100,150,140,100,90,90,"Drought"],["Grovyle","Grass","",50,65,45,85,65,95,"Overgrow|Unburden"],["Growlithe","Fire","",55,70,45,70,50,60,"Intimidate|Flash Fire|Justified"],["Grumpig","Psychic","",80,45,65,90,110,80,"Thick Fat|Own Tempo|Gluttony"],["Gulpin","Poison","",70,43,53,43,53,40,"Liquid Ooze|Sticky Hold|Gluttony"],["Gurdurr","Fighting","",85,105,85,40,50,40,"Guts|Sheer Force|Iron Fist"],["Gyarados","Water","Flying",95,125,79,60,100,81,"Intimidate|Moxie"],["Happiny","Normal","",100,5,5,15,65,30,"Natural Cure|Serene Grace|Friend Guard"],["Hariyama","Fighting","",144,120,60,40,60,50,"Thick Fat|Guts|Sheer Force"],["Haunter","Ghost","Poison",45,50,45,115,55,95,"Levitate"],["Haxorus","Dragon","",76,147,90,60,70,97,"Rivalry|Mold Breaker|Unnerve"],["Heatmor","Fire","",85,97,66,105,66,65,"Gluttony|Flash Fire|White Smoke"],["Heatran","Fire","Steel",91,90,106,130,106,77,"Flash Fire|Flame Body"],["Heracross","Bug","Fighting",80,125,75,40,95,85,"Swarm|Guts|Moxie"],["Herdier","Normal","",65,80,65,35,65,60,"Intimidate|Sand Rush|Scrappy"],["Hippopotas","Ground","",68,72,78,38,42,32,"Sand Stream|Sand Force"],["Hippowdon","Ground","",108,112,118,68,72,47,"Sand Stream|Sand Force"],["Hitmonchan","Fighting","",50,105,79,35,110,76,"Keen Eye|Iron Fist|Inner Focus"],["Hitmonlee","Fighting","",50,120,53,35,110,87,"Limber|Reckless|Unburden"],["Hitmontop","Fighting","",50,95,95,35,110,70,"Intimidate|Technician|Steadfast"],["Ho-Oh","Fire","Flying",106,130,90,110,154,90,"Pressure|Regenerator"],["Honchkrow","Dark","Flying",100,125,52,105,52,71,"Insomnia|Super Luck|Moxie"],["Hoothoot","Normal","Flying",60,30,30,36,56,50,"Insomnia|Keen Eye|Tinted Lens"],["Hoppip","Grass","Flying",35,35,40,35,55,50,"Chlorophyll|Leaf Guard|Infiltrator"],["Horsea","Water","",30,40,70,70,25,60,"Swift Swim|Sniper|Damp"],["Houndoom","Dark","Fire",75,90,50,110,80,95,"Early Bird|Flash Fire|Unnerve"],["Houndour","Dark","Fire",45,60,30,80,50,65,"Early Bird|Flash Fire|Unnerve"],["Huntail","Water","",55,104,105,94,75,52,"Swift Swim|Water Veil"],["Hydreigon","Dark","Dragon",92,105,90,125,90,98,"Levitate"],["Hypno","Psychic","",85,73,70,73,115,67,"Insomnia|Forewarn|Inner Focus"],["Igglybuff","Normal","",90,30,15,40,20,15,"Cute Charm|Friend Guard"],["Illumise","Bug","",65,47,75,73,85,85,"Oblivious|Tinted Lens|Prankster"],["Infernape","Fire","Fighting",76,104,71,104,71,108,"Blaze|Iron Fist"],["Ivysaur","Grass","Poison",60,62,63,80,80,60,"Overgrow|Chlorophyll"],["Jellicent","Water","Ghost",100,60,70,85,105,60,"Water Absorb|Cursed Body|Damp"],["Jigglypuff","Normal","",115,45,20,45,25,20,"Cute Charm|Friend Guard"],["Jirachi","Steel","Psychic",100,100,100,100,100,100,"Serene Grace"],["Jolteon","Electric","",65,65,60,110,95,130,"Volt Absorb|Quick Feet"],["Joltik","Bug","Electric",50,47,50,57,50,65,"Compound Eyes|Unnerve|Swarm"],["Jumpluff","Grass","Flying",75,55,70,55,85,110,"Chlorophyll|Leaf Guard|Infiltrator"],["Jynx","Ice","Psychic",65,50,35,115,95,95,"Oblivious|Forewarn|Dry Skin"],["Kabuto","Rock","Water",30,80,90,55,45,55,"Swift Swim|Battle Armor|Weak Armor"],["Kabutops","Rock","Water",60,115,105,65,70,80,"Swift Swim|Battle Armor|Weak Armor"],["Kadabra","Psychic","",40,35,30,120,70,105,"Synchronize|Inner Focus|Magic Guard"],["Kakuna","Bug","Poison",45,25,50,25,25,35,"Shed Skin"],["Kangaskhan","Normal","",105,95,80,40,80,90,"Early Bird|Scrappy|Inner Focus"],["Karrablast","Bug","",50,75,45,40,45,60,"Swarm|Shed Skin|No Guard"],["Kecleon","Normal","",60,90,70,60,120,40,"Color Change"],["Keldeo","Water","Fighting",91,72,90,129,90,108,"Justified"],["Keldeo-Resolute","Water","Fighting",91,72,90,129,90,108,"Justified"],["Kingdra","Water","Dragon",75,95,95,95,95,85,"Swift Swim|Sniper|Damp"],["Kingler","Water","",55,130,115,50,50,75,"Hyper Cutter|Shell Armor|Sheer Force"],["Kirlia","Psychic","",38,35,35,65,55,50,"Synchronize|Trace|Telepathy"],["Klang","Steel","",60,80,95,70,85,50,"Plus|Minus|Clear Body"],["Klink","Steel","",40,55,70,45,60,30,"Plus|Minus|Clear Body"],["Klinklang","Steel","",60,100,115,70,85,90,"Plus|Minus|Clear Body"],["Koffing","Poison","",40,65,95,60,45,35,"Levitate|Neutralizing Gas|Stench"],["Krabby","Water","",30,105,90,25,25,50,"Hyper Cutter|Shell Armor|Sheer Force"],["Kricketot","Bug","",37,25,41,25,41,25,"Shed Skin|Run Away"],["Kricketune","Bug","",77,85,51,55,51,65,"Swarm|Technician"],["Krokorok","Ground","Dark",60,82,45,45,45,74,"Intimidate|Moxie|Anger Point"],["Krookodile","Ground","Dark",95,117,70,65,70,92,"Intimidate|Moxie|Anger Point"],["Kyogre","Water","",100,100,90,150,140,90,"Drizzle"],["Kyurem","Dragon","Ice",125,130,90,130,90,95,"Pressure"],["Kyurem-Black","Dragon","Ice",125,170,100,120,90,95,"Teravolt"],["Kyurem-White","Dragon","Ice",125,120,90,170,100,95,"Turboblaze"],["Lairon","Steel","Rock",60,90,140,50,50,40,"Sturdy|Rock Head|Heavy Metal"],["Lampent","Ghost","Fire",60,40,60,95,60,55,"Flash Fire|Flame Body|Shadow Tag"],["Landorus","Ground","Flying",89,125,90,115,80,101,"Sand Force|Sheer Force"],["Landorus-Therian","Ground","Flying",89,145,90,105,80,91,"Intimidate"],["Lanturn","Water","Electric",125,58,58,76,76,67,"Volt Absorb|Illuminate|Water Absorb"],["Lapras","Water","Ice",130,85,80,85,95,60,"Water Absorb|Shell Armor|Hydration"],["Larvesta","Bug","Fire",55,85,55,50,55,60,"Flame Body|Swarm"],["Larvitar","Rock","Ground",50,64,50,45,50,41,"Guts|Sand Veil"],["Latias","Dragon","Psychic",80,80,90,110,130,110,"Levitate"],["Latios","Dragon","Psychic",80,90,80,130,110,110,"Levitate"],["Leafeon","Grass","",65,110,130,60,65,95,"Leaf Guard|Chlorophyll"],["Leavanny","Bug","Grass",75,103,80,70,70,92,"Swarm|Chlorophyll|Overcoat"],["Ledian","Bug","Flying",55,35,50,55,110,85,"Swarm|Early Bird|Iron Fist"],["Ledyba","Bug","Flying",40,20,30,40,80,55,"Swarm|Early Bird|Rattled"],["Lickilicky","Normal","",110,85,95,80,95,50,"Own Tempo|Oblivious|Cloud Nine"],["Lickitung","Normal","",90,55,75,60,75,30,"Own Tempo|Oblivious|Cloud Nine"],["Liepard","Dark","",64,88,50,88,50,106,"Limber|Unburden|Prankster"],["Lileep","Rock","Grass",66,41,77,61,87,23,"Suction Cups|Storm Drain"],["Lilligant","Grass","",70,60,75,110,75,90,"Chlorophyll|Own Tempo|Leaf Guard"],["Lillipup","Normal","",45,60,45,25,45,55,"Vital Spirit|Pickup|Run Away"],["Linoone","Normal","",78,70,61,50,61,100,"Pickup|Gluttony|Quick Feet"],["Litwick","Ghost","Fire",50,30,55,65,55,20,"Flash Fire|Flame Body|Shadow Tag"],["Lombre","Water","Grass",60,50,50,60,70,50,"Swift Swim|Rain Dish|Own Tempo"],["Lopunny","Normal","",65,76,84,54,96,105,"Cute Charm|Klutz|Limber"],["Lotad","Water","Grass",40,30,30,40,50,30,"Swift Swim|Rain Dish|Own Tempo"],["Loudred","Normal","",84,71,43,71,43,48,"Soundproof|Scrappy"],["Lucario","Fighting","Steel",70,110,70,115,70,90,"Steadfast|Inner Focus|Justified"],["Ludicolo","Water","Grass",80,70,70,90,100,70,"Swift Swim|Rain Dish|Own Tempo"],["Lugia","Psychic","Flying",106,90,130,90,154,110,"Pressure|Multiscale"],["Lumineon","Water","",69,69,76,69,86,91,"Swift Swim|Storm Drain|Water Veil"],["Lunatone","Rock","Psychic",90,55,65,95,85,70,"Levitate"],["Luvdisc","Water","",43,30,55,40,65,97,"Swift Swim|Hydration"],["Luxio","Electric","",60,85,49,60,49,60,"Rivalry|Intimidate|Guts"],["Luxray","Electric","",80,120,79,95,79,70,"Rivalry|Intimidate|Guts"],["Machamp","Fighting","",90,130,80,65,85,55,"Guts|No Guard|Steadfast"],["Machoke","Fighting","",80,100,70,50,60,45,"Guts|No Guard|Steadfast"],["Machop","Fighting","",70,80,50,35,35,35,"Guts|No Guard|Steadfast"],["Magby","Fire","",45,75,37,70,55,83,"Flame Body|Vital Spirit"],["Magcargo","Fire","Rock",60,50,120,90,80,30,"Magma Armor|Flame Body|Weak Armor"],["Magikarp","Water","",20,10,55,15,20,80,"Swift Swim|Rattled"],["Magmar","Fire","",65,95,57,100,85,93,"Flame Body|Vital Spirit"],["Magmortar","Fire","",75,95,67,125,95,83,"Flame Body|Vital Spirit"],["Magnemite","Electric","Steel",25,35,70,95,55,45,"Magnet Pull|Sturdy|Analytic"],["Magneton","Electric","Steel",50,60,95,120,70,70,"Magnet Pull|Sturdy|Analytic"],["Magnezone","Electric","Steel",70,70,115,130,90,60,"Magnet Pull|Sturdy|Analytic"],["Makuhita","Fighting","",72,60,30,20,30,25,"Thick Fat|Guts|Sheer Force"],["Mamoswine","Ice","Ground",110,130,80,70,60,80,"Oblivious|Snow Cloak|Thick Fat"],["Manaphy","Water","",100,100,100,100,100,100,"Hydration"],["Mandibuzz","Dark","Flying",110,65,105,55,95,80,"Big Pecks|Overcoat|Weak Armor"],["Manectric","Electric","",70,75,60,105,60,105,"Static|Lightning Rod|Minus"],["Mankey","Fighting","",40,80,35,35,45,70,"Vital Spirit|Anger Point|Defiant"],["Mantine","Water","Flying",85,40,70,80,140,70,"Swift Swim|Water Absorb|Water Veil"],["Mantyke","Water","Flying",45,20,50,60,120,50,"Swift Swim|Water Absorb|Water Veil"],["Maractus","Grass","",75,86,67,106,67,60,"Water Absorb|Chlorophyll|Storm Drain"],["Mareep","Electric","",55,40,40,65,45,35,"Static|Plus"],["Marill","Water","",70,20,50,20,50,40,"Thick Fat|Huge Power|Sap Sipper"],["Marowak","Ground","",60,80,110,50,80,45,"Rock Head|Lightning Rod|Battle Armor"],["Marshtomp","Water","Ground",70,85,70,60,70,50,"Torrent|Damp"],["Masquerain","Bug","Flying",70,60,62,100,82,80,"Intimidate|Unnerve"],["Mawile","Steel","",50,85,85,55,55,50,"Hyper Cutter|Intimidate|Sheer Force"],["Medicham","Fighting","Psychic",60,60,75,60,75,80,"Pure Power|Telepathy"],["Meditite","Fighting","Psychic",30,40,55,40,55,60,"Pure Power|Telepathy"],["Meganium","Grass","",80,82,100,83,100,80,"Overgrow|Leaf Guard"],["Meloetta","Normal","Psychic",100,77,77,128,128,90,"Serene Grace"],["Meloetta-Pirouette","Normal","Fighting",100,128,90,77,77,128,"Serene Grace"],["Meowth","Normal","",40,45,35,40,40,90,"Pickup|Technician|Unnerve"],["Mesprit","Psychic","",80,105,105,105,105,80,"Levitate"],["Metagross","Steel","Psychic",80,135,130,95,90,70,"Clear Body|Light Metal"],["Metang","Steel","Psychic",60,75,100,55,80,50,"Clear Body|Light Metal"],["Metapod","Bug","",50,20,55,25,25,30,"Shed Skin"],["Mew","Psychic","",100,100,100,100,100,100,"Synchronize"],["Mewtwo","Psychic","",106,110,90,154,90,130,"Pressure|Unnerve"],["Mienfoo","Fighting","",45,85,50,55,50,65,"Inner Focus|Regenerator|Reckless"],["Mienshao","Fighting","",65,125,60,95,60,105,"Inner Focus|Regenerator|Reckless"],["Mightyena","Dark","",70,90,70,60,60,70,"Intimidate|Quick Feet|Moxie"],["Milotic","Water","",95,60,79,100,125,81,"Marvel Scale|Cute Charm"],["Miltank","Normal","",95,80,105,40,70,100,"Thick Fat|Scrappy|Sap Sipper"],["Mime Jr.","Psychic","",20,25,45,70,90,60,"Soundproof|Filter|Technician"],["Minccino","Normal","",55,50,40,40,40,75,"Cute Charm|Technician|Skill Link"],["Minun","Electric","",60,40,50,75,85,95,"Minus"],["Misdreavus","Ghost","",60,60,60,85,85,85,"Levitate"],["Mismagius","Ghost","",60,60,60,105,105,105,"Levitate"],["Moltres","Fire","Flying",90,100,90,125,85,90,"Pressure|Flame Body"],["Monferno","Fire","Fighting",64,78,52,78,52,81,"Blaze|Iron Fist"],["Mothim","Bug","Flying",70,94,50,94,50,66,"Swarm|Tinted Lens"],["Mr. Mime","Psychic","",40,45,65,100,120,90,"Soundproof|Filter|Technician"],["Mudkip","Water","",50,70,50,50,50,40,"Torrent|Damp"],["Muk","Poison","",105,105,75,65,100,50,"Stench|Sticky Hold|Poison Touch"],["Munchlax","Normal","",135,85,40,40,85,5,"Pickup|Thick Fat|Gluttony"],["Munna","Psychic","",76,25,45,67,55,24,"Forewarn|Synchronize|Telepathy"],["Murkrow","Dark","Flying",60,85,42,85,42,91,"Insomnia|Super Luck|Prankster"],["Musharna","Psychic","",116,55,85,107,95,29,"Forewarn|Synchronize|Telepathy"],["Natu","Psychic","Flying",40,50,45,70,45,70,"Synchronize|Early Bird|Magic Bounce"],["Nidoking","Poison","Ground",81,92,77,85,75,85,"Poison Point|Rivalry|Sheer Force"],["Nidoqueen","Poison","Ground",90,82,87,75,85,76,"Poison Point|Rivalry|Sheer Force"],["Nidoran-F","Poison","",55,47,52,40,40,41,"Poison Point|Rivalry|Hustle"],["Nidoran-M","Poison","",46,57,40,40,40,50,"Poison Point|Rivalry|Hustle"],["Nidorina","Poison","",70,62,67,55,55,56,"Poison Point|Rivalry|Hustle"],["Nidorino","Poison","",61,72,57,55,55,65,"Poison Point|Rivalry|Hustle"],["Nincada","Bug","Ground",31,45,90,30,30,40,"Compound Eyes|Run Away"],["Ninetales","Fire","",73,76,75,81,100,100,"Flash Fire|Drought"],["Ninjask","Bug","Flying",61,90,45,50,50,160,"Speed Boost|Infiltrator"],["Noctowl","Normal","Flying",100,50,50,86,96,70,"Insomnia|Keen Eye|Tinted Lens"],["Nosepass","Rock","",30,45,135,45,90,30,"Sturdy|Magnet Pull|Sand Force"],["Numel","Fire","Ground",60,60,40,65,45,35,"Oblivious|Simple|Own Tempo"],["Nuzleaf","Grass","Dark",70,70,40,60,40,60,"Chlorophyll|Early Bird|Pickpocket"],["Octillery","Water","",75,105,75,105,75,45,"Suction Cups|Sniper|Moody"],["Oddish","Grass","Poison",45,50,55,75,65,30,"Chlorophyll|Run Away"],["Omanyte","Rock","Water",35,40,100,90,55,35,"Swift Swim|Shell Armor|Weak Armor"],["Omastar","Rock","Water",70,60,125,115,70,55,"Swift Swim|Shell Armor|Weak Armor"],["Onix","Rock","Ground",35,45,160,30,45,70,"Rock Head|Sturdy|Weak Armor"],["Oshawott","Water","",55,55,45,63,45,45,"Torrent|Shell Armor"],["Pachirisu","Electric","",60,45,70,45,90,95,"Run Away|Pickup|Volt Absorb"],["Palkia","Water","Dragon",90,120,100,150,120,100,"Pressure|Telepathy"],["Palpitoad","Water","Ground",75,65,55,65,55,69,"Swift Swim|Hydration|Water Absorb"],["Panpour","Water","",50,53,48,53,48,64,"Gluttony|Torrent"],["Pansage","Grass","",50,53,48,53,48,64,"Gluttony|Overgrow"],["Pansear","Fire","",50,53,48,53,48,64,"Gluttony|Blaze"],["Paras","Bug","Grass",35,70,55,45,55,25,"Effect Spore|Dry Skin|Damp"],["Parasect","Bug","Grass",60,95,80,60,80,30,"Effect Spore|Dry Skin|Damp"],["Patrat","Normal","",45,55,39,35,39,42,"Run Away|Keen Eye|Analytic"],["Pawniard","Dark","Steel",45,85,70,40,40,60,"Defiant|Inner Focus|Pressure"],["Pelipper","Water","Flying",60,50,100,95,70,65,"Keen Eye|Drizzle|Rain Dish"],["Persian","Normal","",65,70,60,65,65,115,"Limber|Technician|Unnerve"],["Petilil","Grass","",45,35,50,70,50,30,"Chlorophyll|Own Tempo|Leaf Guard"],["Phanpy","Ground","",90,60,60,40,40,40,"Pickup|Sand Veil"],["Phione","Water","",80,80,80,80,80,80,"Hydration"],["Pichu","Electric","",20,40,15,35,35,60,"Static|Lightning Rod"],["Pidgeot","Normal","Flying",83,80,75,70,70,91,"Keen Eye|Tangled Feet|Big Pecks"],["Pidgeotto","Normal","Flying",63,60,55,50,50,71,"Keen Eye|Tangled Feet|Big Pecks"],["Pidgey","Normal","Flying",40,45,40,35,35,56,"Keen Eye|Tangled Feet|Big Pecks"],["Pidove","Normal","Flying",50,55,50,36,30,43,"Big Pecks|Super Luck|Rivalry"],["Pignite","Fire","Fighting",90,93,55,70,55,55,"Blaze|Thick Fat"],["Pikachu","Electric","",35,55,30,50,40,90,"Static|Lightning Rod"],["Piloswine","Ice","Ground",100,100,80,60,60,50,"Oblivious|Snow Cloak|Thick Fat"],["Pineco","Bug","",50,65,90,35,35,15,"Sturdy|Overcoat"],["Pinsir","Bug","",65,125,100,55,70,85,"Hyper Cutter|Mold Breaker|Moxie"],["Piplup","Water","",53,51,53,61,56,40,"Torrent|Competitive"],["Plusle","Electric","",60,50,40,85,75,95,"Plus"],["Politoed","Water","",90,75,75,90,100,70,"Water Absorb|Damp|Drizzle"],["Poliwag","Water","",40,50,40,40,40,90,"Water Absorb|Damp|Swift Swim"],["Poliwhirl","Water","",65,65,65,50,50,90,"Water Absorb|Damp|Swift Swim"],["Poliwrath","Water","Fighting",90,85,95,70,90,70,"Water Absorb|Damp|Swift Swim"],["Ponyta","Fire","",50,85,55,65,65,90,"Run Away|Flash Fire|Flame Body"],["Poochyena","Dark","",35,55,35,30,30,35,"Run Away|Quick Feet|Rattled"],["Porygon","Normal","",65,60,70,85,75,40,"Trace|Download|Analytic"],["Porygon-Z","Normal","",85,80,70,135,75,90,"Adaptability|Download|Analytic"],["Porygon2","Normal","",85,80,90,105,95,60,"Trace|Download|Analytic"],["Primeape","Fighting","",65,105,60,60,70,95,"Vital Spirit|Anger Point|Defiant"],["Prinplup","Water","",64,66,68,81,76,50,"Torrent|Competitive"],["Probopass","Rock","Steel",60,55,145,75,150,40,"Sturdy|Magnet Pull|Sand Force"],["Psyduck","Water","",50,52,48,65,50,55,"Damp|Cloud Nine|Swift Swim"],["Pupitar","Rock","Ground",70,84,70,65,70,51,"Shed Skin"],["Purrloin","Dark","",41,50,37,50,37,66,"Limber|Unburden|Prankster"],["Purugly","Normal","",71,82,64,64,59,112,"Thick Fat|Own Tempo|Defiant"],["Quagsire","Water","Ground",95,85,85,65,65,35,"Damp|Water Absorb|Unaware"],["Quilava","Fire","",58,64,58,80,65,80,"Blaze|Flash Fire"],["Qwilfish","Water","Poison",65,95,85,55,55,85,"Poison Point|Swift Swim|Intimidate"],["Raichu","Electric","",60,90,55,90,80,100,"Static|Lightning Rod"],["Raikou","Electric","",90,85,75,115,100,115,"Pressure|Inner Focus"],["Ralts","Psychic","",28,25,25,45,35,40,"Synchronize|Trace|Telepathy"],["Rampardos","Rock","",97,165,60,65,50,58,"Mold Breaker|Sheer Force"],["Rapidash","Fire","",65,100,70,80,80,105,"Run Away|Flash Fire|Flame Body"],["Raticate","Normal","",55,81,60,50,70,97,"Run Away|Guts|Hustle"],["Rattata","Normal","",30,56,35,25,35,72,"Run Away|Guts|Hustle"],["Rayquaza","Dragon","Flying",105,150,90,150,90,95,"Air Lock"],["Regice","Ice","",80,50,100,100,200,50,"Clear Body|Ice Body"],["Regigigas","Normal","",110,160,110,80,110,100,"Slow Start"],["Regirock","Rock","",80,100,200,50,100,50,"Clear Body|Sturdy"],["Registeel","Steel","",80,75,150,75,150,50,"Clear Body|Light Metal"],["Relicanth","Water","Rock",100,90,130,45,65,55,"Swift Swim|Rock Head|Sturdy"],["Remoraid","Water","",35,65,35,65,35,65,"Hustle|Sniper|Moody"],["Reshiram","Dragon","Fire",100,120,100,150,120,90,"Turboblaze"],["Reuniclus","Psychic","",110,65,75,125,85,30,"Overcoat|Magic Guard|Regenerator"],["Rhydon","Ground","Rock",105,130,120,45,45,40,"Lightning Rod|Rock Head|Reckless"],["Rhyhorn","Ground","Rock",80,85,95,30,30,25,"Lightning Rod|Rock Head|Reckless"],["Rhyperior","Ground","Rock",115,140,130,55,55,40,"Lightning Rod|Solid Rock|Reckless"],["Riolu","Fighting","",40,70,40,35,40,60,"Steadfast|Inner Focus|Prankster"],["Roggenrola","Rock","",55,75,85,25,25,15,"Sturdy|Weak Armor|Sand Force"],["Roselia","Grass","Poison",50,60,45,100,80,65,"Natural Cure|Poison Point|Leaf Guard"],["Roserade","Grass","Poison",60,70,55,125,105,90,"Natural Cure|Poison Point|Technician"],["Rotom","Electric","Ghost",50,50,77,95,77,91,"Levitate"],["Rotom-Fan","Electric","Flying",50,65,107,105,107,86,"Levitate"],["Rotom-Frost","Electric","Ice",50,65,107,105,107,86,"Levitate"],["Rotom-Heat","Electric","Fire",50,65,107,105,107,86,"Levitate"],["Rotom-Mow","Electric","Grass",50,65,107,105,107,86,"Levitate"],["Rotom-Wash","Electric","Water",50,65,107,105,107,86,"Levitate"],["Rufflet","Normal","Flying",70,83,50,37,50,60,"Keen Eye|Sheer Force|Hustle"],["Sableye","Dark","Ghost",50,75,75,65,65,50,"Keen Eye|Stall|Prankster"],["Salamence","Dragon","Flying",95,135,80,110,80,100,"Intimidate|Moxie"],["Samurott","Water","",95,100,85,108,70,70,"Torrent|Shell Armor"],["Sandile","Ground","Dark",50,72,35,35,35,65,"Intimidate|Moxie|Anger Point"],["Sandshrew","Ground","",50,75,85,20,30,40,"Sand Veil|Sand Rush"],["Sandslash","Ground","",75,100,110,45,55,65,"Sand Veil|Sand Rush"],["Sawk","Fighting","",75,125,75,30,75,85,"Sturdy|Inner Focus|Mold Breaker"],["Sawsbuck","Normal","Grass",80,100,70,60,70,95,"Chlorophyll|Sap Sipper|Serene Grace"],["Sceptile","Grass","",70,85,65,105,85,120,"Overgrow|Unburden"],["Scizor","Bug","Steel",70,130,100,55,80,65,"Swarm|Technician|Light Metal"],["Scolipede","Bug","Poison",60,90,89,55,69,112,"Poison Point|Swarm|Quick Feet"],["Scrafty","Dark","Fighting",65,90,115,45,115,58,"Shed Skin|Moxie|Intimidate"],["Scraggy","Dark","Fighting",50,75,70,35,70,48,"Shed Skin|Moxie|Intimidate"],["Scyther","Bug","Flying",70,110,80,55,80,105,"Swarm|Technician|Steadfast"],["Seadra","Water","",55,65,95,95,45,85,"Poison Point|Sniper|Damp"],["Seaking","Water","",80,92,65,65,80,68,"Swift Swim|Water Veil|Lightning Rod"],["Sealeo","Ice","Water",90,60,70,75,70,45,"Thick Fat|Ice Body|Oblivious"],["Seedot","Grass","",40,40,50,30,30,30,"Chlorophyll|Early Bird|Pickpocket"],["Seel","Water","",65,45,55,45,70,45,"Thick Fat|Hydration|Ice Body"],["Seismitoad","Water","Ground",105,85,75,85,75,74,"Swift Swim|Poison Touch|Water Absorb"],["Sentret","Normal","",35,46,34,35,45,20,"Run Away|Keen Eye|Frisk"],["Serperior","Grass","",75,75,95,75,95,113,"Overgrow|Contrary"],["Servine","Grass","",60,60,75,60,75,83,"Overgrow|Contrary"],["Seviper","Poison","",73,100,60,100,60,65,"Shed Skin|Infiltrator"],["Sewaddle","Bug","Grass",45,53,70,40,60,42,"Swarm|Chlorophyll|Overcoat"],["Sharpedo","Water","Dark",70,120,40,95,40,95,"Rough Skin|Speed Boost"],["Shaymin","Grass","",100,100,100,100,100,100,"Natural Cure"],["Shaymin-Sky","Grass","Flying",100,103,75,120,75,127,"Serene Grace"],["Shedinja","Bug","Ghost",1,90,45,30,30,40,"Wonder Guard"],["Shelgon","Dragon","",65,95,100,60,50,50,"Rock Head|Overcoat"],["Shellder","Water","",30,65,100,45,25,40,"Shell Armor|Skill Link|Overcoat"],["Shellos","Water","",76,48,48,57,62,34,"Sticky Hold|Storm Drain|Sand Force"],["Shelmet","Bug","",50,40,85,40,65,25,"Hydration|Shell Armor|Overcoat"],["Shieldon","Rock","Steel",30,42,118,42,88,30,"Sturdy|Soundproof"],["Shiftry","Grass","Dark",90,100,60,90,60,80,"Chlorophyll|Wind Rider|Pickpocket"],["Shinx","Electric","",45,65,34,40,34,45,"Rivalry|Intimidate|Guts"],["Shroomish","Grass","",60,40,60,40,60,35,"Effect Spore|Poison Heal|Quick Feet"],["Shuckle","Bug","Rock",20,10,230,10,230,5,"Sturdy|Gluttony|Contrary"],["Shuppet","Ghost","",44,75,35,63,33,45,"Insomnia|Frisk|Cursed Body"],["Sigilyph","Psychic","Flying",72,58,80,103,80,97,"Wonder Skin|Magic Guard|Tinted Lens"],["Silcoon","Bug","",50,35,55,25,25,15,"Shed Skin"],["Simipour","Water","",75,98,63,98,63,101,"Gluttony|Torrent"],["Simisage","Grass","",75,98,63,98,63,101,"Gluttony|Overgrow"],["Simisear","Fire","",75,98,63,98,63,101,"Gluttony|Blaze"],["Skarmory","Steel","Flying",65,80,140,40,70,70,"Keen Eye|Sturdy|Weak Armor"],["Skiploom","Grass","Flying",55,45,50,45,65,80,"Chlorophyll|Leaf Guard|Infiltrator"],["Skitty","Normal","",50,45,45,35,35,50,"Cute Charm|Normalize|Wonder Skin"],["Skorupi","Poison","Bug",40,50,90,30,55,65,"Battle Armor|Sniper|Keen Eye"],["Skuntank","Poison","Dark",103,93,67,71,61,84,"Stench|Aftermath|Keen Eye"],["Slaking","Normal","",150,160,100,95,65,100,"Truant"],["Slakoth","Normal","",60,60,60,35,35,30,"Truant"],["Slowbro","Water","Psychic",95,75,110,100,80,30,"Oblivious|Own Tempo|Regenerator"],["Slowking","Water","Psychic",95,75,80,100,110,30,"Oblivious|Own Tempo|Regenerator"],["Slowpoke","Water","Psychic",90,65,65,40,40,15,"Oblivious|Own Tempo|Regenerator"],["Slugma","Fire","",40,40,40,70,40,20,"Magma Armor|Flame Body|Weak Armor"],["Smeargle","Normal","",55,20,35,20,45,75,"Own Tempo|Technician|Moody"],["Smoochum","Ice","Psychic",45,30,15,85,65,65,"Oblivious|Forewarn|Hydration"],["Sneasel","Dark","Ice",55,95,55,35,75,115,"Inner Focus|Keen Eye|Pickpocket"],["Snivy","Grass","",45,45,55,45,55,63,"Overgrow|Contrary"],["Snorlax","Normal","",160,110,65,65,110,30,"Immunity|Thick Fat|Gluttony"],["Snorunt","Ice","",50,50,50,50,50,50,"Inner Focus|Ice Body|Moody"],["Snover","Grass","Ice",60,62,50,62,60,40,"Snow Warning|Soundproof"],["Snubbull","Normal","",60,80,50,40,40,30,"Intimidate|Run Away|Rattled"],["Solosis","Psychic","",45,30,40,105,50,20,"Overcoat|Magic Guard|Regenerator"],["Solrock","Rock","Psychic",90,95,85,55,65,70,"Levitate"],["Spearow","Normal","Flying",40,60,30,31,31,70,"Keen Eye|Sniper"],["Spheal","Ice","Water",70,40,50,55,50,25,"Thick Fat|Ice Body|Oblivious"],["Spinarak","Bug","Poison",40,60,40,40,40,30,"Swarm|Insomnia|Sniper"],["Spinda","Normal","",60,60,60,60,60,60,"Own Tempo|Tangled Feet|Contrary"],["Spiritomb","Ghost","Dark",50,92,108,92,108,35,"Pressure|Infiltrator"],["Spoink","Psychic","",60,25,35,70,80,60,"Thick Fat|Own Tempo|Gluttony"],["Squirtle","Water","",44,48,65,50,64,43,"Torrent|Rain Dish"],["Stantler","Normal","",73,95,62,85,65,85,"Intimidate|Frisk|Sap Sipper"],["Staraptor","Normal","Flying",85,120,70,50,50,100,"Intimidate|Reckless"],["Staravia","Normal","Flying",55,75,50,40,40,80,"Intimidate|Reckless"],["Starly","Normal","Flying",40,55,30,30,30,60,"Keen Eye"],["Starmie","Water","Psychic",60,75,85,100,85,115,"Illuminate|Natural Cure|Analytic"],["Staryu","Water","",30,45,55,70,55,85,"Illuminate|Natural Cure|Analytic"],["Steelix","Steel","Ground",75,85,200,55,65,30,"Rock Head|Sturdy|Sheer Force"],["Stoutland","Normal","",85,100,90,45,90,80,"Intimidate|Sand Rush|Scrappy"],["Stunfisk","Ground","Electric",109,66,84,81,99,32,"Static|Limber|Sand Veil"],["Stunky","Poison","Dark",63,63,47,41,41,74,"Stench|Aftermath|Keen Eye"],["Sudowoodo","Rock","",70,100,115,30,65,30,"Sturdy|Rock Head|Rattled"],["Suicune","Water","",100,75,115,90,115,85,"Pressure|Inner Focus"],["Sunflora","Grass","",75,75,55,105,85,30,"Chlorophyll|Solar Power|Early Bird"],["Sunkern","Grass","",30,30,30,30,30,30,"Chlorophyll|Solar Power|Early Bird"],["Surskit","Bug","Water",40,30,32,50,52,65,"Swift Swim|Rain Dish"],["Swablu","Normal","Flying",45,40,60,40,75,50,"Natural Cure|Cloud Nine"],["Swadloon","Bug","Grass",55,63,90,50,80,42,"Leaf Guard|Chlorophyll|Overcoat"],["Swalot","Poison","",100,73,83,73,83,55,"Liquid Ooze|Sticky Hold|Gluttony"],["Swampert","Water","Ground",100,110,90,85,90,60,"Torrent|Damp"],["Swanna","Water","Flying",75,87,63,87,63,98,"Keen Eye|Big Pecks|Hydration"],["Swellow","Normal","Flying",60,85,60,75,50,125,"Guts|Scrappy"],["Swinub","Ice","Ground",50,50,40,30,30,50,"Oblivious|Snow Cloak|Thick Fat"],["Swoobat","Psychic","Flying",67,57,55,77,55,114,"Unaware|Klutz|Simple"],["Taillow","Normal","Flying",40,55,30,30,30,85,"Guts|Scrappy"],["Tangela","Grass","",65,55,115,100,40,60,"Chlorophyll|Leaf Guard|Regenerator"],["Tangrowth","Grass","",100,100,125,110,50,50,"Chlorophyll|Leaf Guard|Regenerator"],["Tauros","Normal","",75,100,95,40,70,110,"Intimidate|Anger Point|Sheer Force"],["Teddiursa","Normal","",60,80,50,50,50,40,"Pickup|Quick Feet|Honey Gather"],["Tentacool","Water","Poison",40,40,35,50,100,70,"Clear Body|Liquid Ooze|Rain Dish"],["Tentacruel","Water","Poison",80,70,65,80,120,100,"Clear Body|Liquid Ooze|Rain Dish"],["Tepig","Fire","",65,63,45,45,45,45,"Blaze|Thick Fat"],["Terrakion","Rock","Fighting",91,129,90,72,90,108,"Justified"],["Throh","Fighting","",120,100,85,30,85,45,"Guts|Inner Focus|Mold Breaker"],["Thundurus","Electric","Flying",79,115,70,125,80,111,"Prankster|Defiant"],["Thundurus-Therian","Electric","Flying",79,105,70,145,80,101,"Volt Absorb"],["Timburr","Fighting","",75,80,55,25,35,35,"Guts|Sheer Force|Iron Fist"],["Tirtouga","Water","Rock",54,78,103,53,45,22,"Solid Rock|Sturdy|Swift Swim"],["Togekiss","Normal","Flying",85,50,95,120,115,80,"Hustle|Serene Grace|Super Luck"],["Togepi","Normal","",35,20,65,40,65,20,"Hustle|Serene Grace|Super Luck"],["Togetic","Normal","Flying",55,40,85,80,105,40,"Hustle|Serene Grace|Super Luck"],["Torchic","Fire","",45,60,40,70,50,45,"Blaze|Speed Boost"],["Torkoal","Fire","",70,85,140,85,70,20,"White Smoke|Drought|Shell Armor"],["Tornadus","Flying","",79,115,70,125,80,111,"Prankster|Defiant"],["Tornadus-Therian","Flying","",79,100,80,110,90,121,"Regenerator"],["Torterra","Grass","Ground",95,109,105,75,85,56,"Overgrow|Shell Armor"],["Totodile","Water","",50,65,64,44,48,43,"Torrent|Sheer Force"],["Toxicroak","Poison","Fighting",83,106,65,86,65,85,"Anticipation|Dry Skin|Poison Touch"],["Tranquill","Normal","Flying",62,77,62,50,42,65,"Big Pecks|Super Luck|Rivalry"],["Trapinch","Ground","",45,100,45,45,45,10,"Hyper Cutter|Arena Trap|Sheer Force"],["Treecko","Grass","",40,45,35,65,55,70,"Overgrow|Unburden"],["Tropius","Grass","Flying",99,68,83,72,87,51,"Chlorophyll|Solar Power|Harvest"],["Trubbish","Poison","",50,50,62,40,62,65,"Stench|Sticky Hold|Aftermath"],["Turtwig","Grass","",55,68,64,45,55,31,"Overgrow|Shell Armor"],["Tympole","Water","",50,50,40,50,40,64,"Swift Swim|Hydration|Water Absorb"],["Tynamo","Electric","",35,55,40,45,40,60,"Levitate"],["Typhlosion","Fire","",78,84,78,109,85,100,"Blaze|Flash Fire"],["Tyranitar","Rock","Dark",100,134,110,95,100,61,"Sand Stream|Unnerve"],["Tyrogue","Fighting","",35,35,35,35,35,35,"Guts|Steadfast|Vital Spirit"],["Umbreon","Dark","",95,65,110,60,130,65,"Synchronize|Inner Focus"],["Unfezant","Normal","Flying",80,105,80,65,55,93,"Big Pecks|Super Luck|Rivalry"],["Unown","Psychic","",48,72,48,72,48,48,"Levitate"],["Ursaring","Normal","",90,130,75,75,75,55,"Guts|Quick Feet|Unnerve"],["Uxie","Psychic","",75,75,130,75,130,95,"Levitate"],["Vanillish","Ice","",51,65,65,80,75,59,"Ice Body|Snow Cloak|Weak Armor"],["Vanillite","Ice","",36,50,50,65,60,44,"Ice Body|Snow Cloak|Weak Armor"],["Vanilluxe","Ice","",71,95,85,110,95,79,"Ice Body|Snow Warning|Weak Armor"],["Vaporeon","Water","",130,65,60,110,95,65,"Water Absorb|Hydration"],["Venipede","Bug","Poison",30,45,59,30,39,57,"Poison Point|Swarm|Quick Feet"],["Venomoth","Bug","Poison",70,65,60,90,75,90,"Shield Dust|Tinted Lens|Wonder Skin"],["Venonat","Bug","Poison",60,55,50,40,55,45,"Compound Eyes|Tinted Lens|Run Away"],["Venusaur","Grass","Poison",80,82,83,100,100,80,"Overgrow|Chlorophyll"],["Vespiquen","Bug","Flying",70,80,102,80,102,40,"Pressure|Unnerve"],["Vibrava","Ground","Dragon",50,70,50,50,50,70,"Levitate"],["Victini","Psychic","Fire",100,100,100,100,100,100,"Victory Star"],["Victreebel","Grass","Poison",80,105,65,100,60,70,"Chlorophyll|Gluttony"],["Vigoroth","Normal","",80,80,80,55,55,90,"Vital Spirit"],["Vileplume","Grass","Poison",75,80,85,100,90,50,"Chlorophyll|Effect Spore"],["Virizion","Grass","Fighting",91,90,72,90,129,108,"Justified"],["Volbeat","Bug","",65,73,75,47,85,85,"Illuminate|Swarm|Prankster"],["Volcarona","Bug","Fire",85,60,65,135,105,100,"Flame Body|Swarm"],["Voltorb","Electric","",40,30,50,55,55,100,"Soundproof|Static|Aftermath"],["Vullaby","Dark","Flying",70,55,75,45,65,60,"Big Pecks|Overcoat|Weak Armor"],["Vulpix","Fire","",38,41,40,50,65,65,"Flash Fire|Drought"],["Wailmer","Water","",130,70,35,70,35,60,"Water Veil|Oblivious|Pressure"],["Wailord","Water","",170,90,45,90,45,60,"Water Veil|Oblivious|Pressure"],["Walrein","Ice","Water",110,80,90,95,90,65,"Thick Fat|Ice Body|Oblivious"],["Wartortle","Water","",59,63,80,65,80,58,"Torrent|Rain Dish"],["Watchog","Normal","",60,85,69,60,69,77,"Illuminate|Keen Eye|Analytic"],["Weavile","Dark","Ice",70,120,65,45,85,125,"Pressure|Pickpocket"],["Weedle","Bug","Poison",40,35,30,20,20,50,"Shield Dust|Run Away"],["Weepinbell","Grass","Poison",65,90,50,85,45,55,"Chlorophyll|Gluttony"],["Weezing","Poison","",65,90,120,85,70,60,"Levitate|Neutralizing Gas|Stench"],["Whimsicott","Grass","",60,67,85,77,75,116,"Prankster|Infiltrator|Chlorophyll"],["Whirlipede","Bug","Poison",40,55,99,40,79,47,"Poison Point|Swarm|Quick Feet"],["Whiscash","Water","Ground",110,78,73,76,71,60,"Oblivious|Anticipation|Hydration"],["Whismur","Normal","",64,51,23,51,23,28,"Soundproof|Rattled"],["Wigglytuff","Normal","",140,70,45,75,50,45,"Cute Charm|Frisk"],["Wingull","Water","Flying",40,30,30,55,30,85,"Keen Eye|Hydration|Rain Dish"],["Wobbuffet","Psychic","",190,33,58,33,58,33,"Shadow Tag|Telepathy"],["Woobat","Psychic","Flying",65,45,43,55,43,72,"Unaware|Klutz|Simple"],["Wooper","Water","Ground",55,45,45,25,25,15,"Damp|Water Absorb|Unaware"],["Wormadam","Bug","Grass",60,59,85,79,105,36,"Anticipation|Overcoat"],["Wormadam-Sandy","Bug","Ground",60,79,105,59,85,36,"Anticipation|Overcoat"],["Wormadam-Trash","Bug","Steel",60,69,95,69,95,36,"Anticipation|Overcoat"],["Wurmple","Bug","",45,45,35,20,30,20,"Shield Dust|Run Away"],["Wynaut","Psychic","",95,23,48,23,48,23,"Shadow Tag|Telepathy"],["Xatu","Psychic","Flying",65,75,70,95,70,95,"Synchronize|Early Bird|Magic Bounce"],["Yamask","Ghost","",38,30,85,55,65,30,"Mummy"],["Yanma","Bug","Flying",65,65,45,75,45,95,"Speed Boost|Compound Eyes|Frisk"],["Yanmega","Bug","Flying",86,76,86,116,56,95,"Speed Boost|Tinted Lens|Frisk"],["Zangoose","Normal","",73,115,60,60,60,90,"Immunity|Toxic Boost"],["Zapdos","Electric","Flying",90,90,85,125,90,100,"Pressure|Lightning Rod"],["Zebstrika","Electric","",75,100,63,80,63,116,"Lightning Rod|Motor Drive|Sap Sipper"],["Zekrom","Dragon","Electric",100,150,120,120,100,90,"Teravolt"],["Zigzagoon","Normal","",38,30,41,30,41,60,"Pickup|Gluttony|Quick Feet"],["Zoroark","Dark","",60,105,60,120,60,105,"Illusion"],["Zorua","Dark","",40,65,40,80,40,65,"Illusion"],["Zubat","Poison","Flying",40,45,35,30,40,55,"Inner Focus|Infiltrator"],["Zweilous","Dark","Dragon",72,85,70,65,70,58,"Hustle"]];
+const MOVES=[["Absorb","Grass","S",20,100,0],["Acid","Poison","S",40,100,0],["Acid Spray","Poison","S",40,100,0],["Acrobatics","Flying","P",55,100,0],["Aerial Ace","Flying","P",60,0,0],["Aeroblast","Flying","S",100,95,0],["Air Cutter","Flying","S",55,95,0],["Air Slash","Flying","S",75,95,0],["Ancient Power","Rock","S",60,100,0],["Aqua Jet","Water","P",40,100,0],["Aqua Tail","Water","P",90,90,0],["Arm Thrust","Fighting","P",15,100,"2-5"],["Assurance","Dark","P",50,100,0],["Astonish","Ghost","P",30,100,0],["Attack Order","Bug","P",90,100,0],["Aura Sphere","Fighting","S",90,0,0],["Aurora Beam","Ice","S",65,100,0],["Avalanche","Ice","P",60,100,0],["Barrage","Normal","P",15,85,"2-5"],["Bind","Normal","P",15,85,0],["Bite","Dark","P",60,100,0],["Blast Burn","Fire","S",150,90,0],["Blaze Kick","Fire","P",85,90,0],["Blizzard","Ice","S",120,70,0],["Blue Flare","Fire","S",130,85,0],["Body Slam","Normal","P",85,100,0],["Bolt Strike","Electric","P",130,85,0],["Bone Club","Ground","P",65,85,0],["Bone Rush","Ground","P",25,90,"2-5"],["Bonemerang","Ground","P",50,90,2],["Bounce","Flying","P",85,85,0],["Brave Bird","Flying","P",120,100,0],["Brick Break","Fighting","P",75,100,0],["Brine","Water","S",65,100,0],["Bubble","Water","S",20,100,0],["Bubble Beam","Water","S",65,100,0],["Bug Bite","Bug","P",60,100,0],["Bug Buzz","Bug","S",90,100,0],["Bulldoze","Ground","P",60,100,0],["Bullet Punch","Steel","P",40,100,0],["Bullet Seed","Grass","P",25,100,"2-5"],["Charge Beam","Electric","S",50,90,0],["Chatter","Flying","S",60,100,0],["Chip Away","Normal","P",70,100,0],["Circle Throw","Fighting","P",60,90,0],["Clamp","Water","P",35,85,0],["Clear Smog","Poison","S",50,0,0],["Close Combat","Fighting","P",120,100,0],["Comet Punch","Normal","P",18,85,"2-5"],["Confusion","Psychic","S",50,100,0],["Constrict","Normal","P",10,100,0],["Covet","Normal","P",60,100,0],["Crabhammer","Water","P",90,90,0],["Cross Chop","Fighting","P",100,80,0],["Cross Poison","Poison","P",70,100,0],["Crunch","Dark","P",80,100,0],["Crush Claw","Normal","P",75,95,0],["Cut","Normal","P",50,95,0],["Dark Pulse","Dark","S",80,100,0],["Dig","Ground","P",80,100,0],["Discharge","Electric","S",80,100,0],["Dive","Water","P",80,100,0],["Dizzy Punch","Normal","P",70,100,0],["Doom Desire","Steel","S",140,100,0],["Double Hit","Normal","P",35,90,2],["Double Kick","Fighting","P",30,100,2],["Double Slap","Normal","P",15,85,"2-5"],["Double-Edge","Normal","P",120,100,0],["Draco Meteor","Dragon","S",140,90,0],["Dragon Breath","Dragon","S",60,100,0],["Dragon Claw","Dragon","P",80,100,0],["Dragon Pulse","Dragon","S",90,100,0],["Dragon Rush","Dragon","P",100,75,0],["Dragon Tail","Dragon","P",60,90,0],["Drain Punch","Fighting","P",75,100,0],["Dream Eater","Psychic","S",100,100,0],["Drill Peck","Flying","P",80,100,0],["Drill Run","Ground","P",80,95,0],["Dual Chop","Dragon","P",40,90,2],["Dynamic Punch","Fighting","P",100,50,0],["Earth Power","Ground","S",90,100,0],["Earthquake","Ground","P",100,100,0],["Echoed Voice","Normal","S",40,100,0],["Egg Bomb","Normal","P",100,75,0],["Electroweb","Electric","S",55,95,0],["Ember","Fire","S",40,100,0],["Energy Ball","Grass","S",80,100,0],["Eruption","Fire","S",150,100,0],["Explosion","Normal","P",250,100,0],["Extrasensory","Psychic","S",80,100,0],["Extreme Speed","Normal","P",80,100,0],["Facade","Normal","P",70,100,0],["Fake Out","Normal","P",40,100,0],["False Swipe","Normal","P",40,100,0],["Feint","Normal","P",30,100,0],["Feint Attack","Dark","P",60,0,0],["Fiery Dance","Fire","S",80,100,0],["Fire Blast","Fire","S",120,85,0],["Fire Fang","Fire","P",65,95,0],["Fire Pledge","Fire","S",50,100,0],["Fire Punch","Fire","P",75,100,0],["Fire Spin","Fire","S",35,85,0],["Flame Burst","Fire","S",70,100,0],["Flame Charge","Fire","P",50,100,0],["Flame Wheel","Fire","P",60,100,0],["Flamethrower","Fire","S",95,100,0],["Flare Blitz","Fire","P",120,100,0],["Flash Cannon","Steel","S",80,100,0],["Fly","Flying","P",90,95,0],["Focus Blast","Fighting","S",120,70,0],["Focus Punch","Fighting","P",150,100,0],["Force Palm","Fighting","P",60,100,0],["Foul Play","Dark","P",95,100,0],["Freeze Shock","Ice","P",140,90,0],["Frenzy Plant","Grass","S",150,90,0],["Frost Breath","Ice","S",40,90,0],["Fury Attack","Normal","P",15,85,"2-5"],["Fury Cutter","Bug","P",20,95,0],["Fury Swipes","Normal","P",18,80,"2-5"],["Fusion Bolt","Electric","P",100,100,0],["Fusion Flare","Fire","S",100,100,0],["Future Sight","Psychic","S",100,100,0],["Gear Grind","Steel","P",50,85,2],["Giga Drain","Grass","S",75,100,0],["Giga Impact","Normal","P",150,90,0],["Glaciate","Ice","S",65,95,0],["Grass Pledge","Grass","S",50,100,0],["Gunk Shot","Poison","P",120,70,0],["Gust","Flying","S",40,100,0],["Hammer Arm","Fighting","P",100,90,0],["Head Charge","Normal","P",120,100,0],["Head Smash","Rock","P",150,80,0],["Headbutt","Normal","P",70,100,0],["Heart Stamp","Psychic","P",60,100,0],["Heat Wave","Fire","S",100,90,0],["Hex","Ghost","S",50,100,0],["Hidden Power Bug","Bug","S",70,100,0],["Hidden Power Dark","Dark","S",70,100,0],["Hidden Power Dragon","Dragon","S",70,100,0],["Hidden Power Electric","Electric","S",70,100,0],["Hidden Power Fighting","Fighting","S",70,100,0],["Hidden Power Fire","Fire","S",70,100,0],["Hidden Power Flying","Flying","S",70,100,0],["Hidden Power Ghost","Ghost","S",70,100,0],["Hidden Power Grass","Grass","S",70,100,0],["Hidden Power Ground","Ground","S",70,100,0],["Hidden Power Ice","Ice","S",70,100,0],["Hidden Power Poison","Poison","S",70,100,0],["Hidden Power Psychic","Psychic","S",70,100,0],["Hidden Power Rock","Rock","S",70,100,0],["Hidden Power Steel","Steel","S",70,100,0],["Hidden Power Water","Water","S",70,100,0],["High Jump Kick","Fighting","P",130,90,0],["Horn Attack","Normal","P",65,100,0],["Horn Leech","Grass","P",75,100,0],["Hurricane","Flying","S",120,70,0],["Hydro Cannon","Water","S",150,90,0],["Hydro Pump","Water","S",120,80,0],["Hyper Beam","Normal","S",150,90,0],["Hyper Fang","Normal","P",80,90,0],["Hyper Voice","Normal","S",90,100,0],["Ice Ball","Ice","P",30,90,0],["Ice Beam","Ice","S",95,100,0],["Ice Burn","Ice","S",140,90,0],["Ice Fang","Ice","P",65,95,0],["Ice Punch","Ice","P",75,100,0],["Ice Shard","Ice","P",40,100,0],["Icicle Crash","Ice","P",85,90,0],["Icicle Spear","Ice","P",25,100,"2-5"],["Icy Wind","Ice","S",55,95,0],["Incinerate","Fire","S",30,100,0],["Inferno","Fire","S",100,50,0],["Iron Head","Steel","P",80,100,0],["Iron Tail","Steel","P",100,75,0],["Judgment","Normal","S",100,100,0],["Jump Kick","Fighting","P",100,95,0],["Karate Chop","Fighting","P",50,100,0],["Knock Off","Dark","P",20,100,0],["Last Resort","Normal","P",140,100,0],["Lava Plume","Fire","S",80,100,0],["Leaf Blade","Grass","P",90,100,0],["Leaf Storm","Grass","S",140,90,0],["Leaf Tornado","Grass","S",65,90,0],["Leech Life","Bug","P",80,100,0],["Lick","Ghost","P",20,100,0],["Low Sweep","Fighting","P",60,100,0],["Luster Purge","Psychic","S",95,100,0],["Mach Punch","Fighting","P",40,100,0],["Magical Leaf","Grass","S",60,0,0],["Magma Storm","Fire","S",120,75,0],["Magnet Bomb","Steel","P",60,0,0],["Mega Drain","Grass","S",40,100,0],["Mega Kick","Normal","P",120,75,0],["Mega Punch","Normal","P",80,85,0],["Megahorn","Bug","P",120,85,0],["Metal Claw","Steel","P",50,95,0],["Meteor Mash","Steel","P",100,85,0],["Mirror Shot","Steel","S",65,85,0],["Mist Ball","Psychic","S",95,100,0],["Mud Bomb","Ground","S",65,85,0],["Mud Shot","Ground","S",55,95,0],["Mud-Slap","Ground","S",20,100,0],["Muddy Water","Water","S",95,85,0],["Needle Arm","Grass","P",60,100,0],["Night Daze","Dark","S",85,95,0],["Night Slash","Dark","P",70,100,0],["Octazooka","Water","S",65,85,0],["Ominous Wind","Ghost","S",60,100,0],["Outrage","Dragon","P",120,100,0],["Overheat","Fire","S",140,90,0],["Pay Day","Normal","P",40,100,0],["Payback","Dark","P",50,100,0],["Peck","Flying","P",35,100,0],["Petal Dance","Grass","S",120,100,0],["Pin Missile","Bug","P",14,85,"2-5"],["Pluck","Flying","P",60,100,0],["Poison Fang","Poison","P",50,100,0],["Poison Jab","Poison","P",80,100,0],["Poison Sting","Poison","P",15,100,0],["Poison Tail","Poison","P",50,100,0],["Pound","Normal","P",40,100,0],["Powder Snow","Ice","S",40,100,0],["Power Gem","Rock","S",70,100,0],["Power Whip","Grass","P",120,85,0],["Psybeam","Psychic","S",65,100,0],["Psychic","Psychic","S",90,100,0],["Psycho Boost","Psychic","S",140,90,0],["Psycho Cut","Psychic","P",70,100,0],["Psyshock","Psychic","S",80,100,0],["Psystrike","Psychic","S",100,100,0],["Pursuit","Dark","P",40,100,0],["Quick Attack","Normal","P",40,100,0],["Rage","Normal","P",20,100,0],["Rapid Spin","Normal","P",50,100,0],["Razor Leaf","Grass","P",55,95,0],["Razor Shell","Water","P",75,95,0],["Razor Wind","Normal","S",80,100,0],["Relic Song","Normal","S",75,100,0],["Retaliate","Normal","P",70,100,0],["Revenge","Fighting","P",60,100,0],["Roar of Time","Dragon","S",150,90,0],["Rock Blast","Rock","P",25,90,"2-5"],["Rock Climb","Normal","P",90,85,0],["Rock Slide","Rock","P",75,90,0],["Rock Smash","Fighting","P",40,100,0],["Rock Throw","Rock","P",50,90,0],["Rock Tomb","Rock","P",50,80,0],["Rock Wrecker","Rock","P",150,90,0],["Rolling Kick","Fighting","P",60,85,0],["Rollout","Rock","P",30,90,0],["Round","Normal","S",60,100,0],["Sacred Fire","Fire","P",100,95,0],["Sacred Sword","Fighting","P",90,100,0],["Sand Tomb","Ground","P",35,85,0],["Scald","Water","S",80,100,0],["Scratch","Normal","P",40,100,0],["Searing Shot","Fire","S",100,100,0],["Secret Power","Normal","P",70,100,0],["Secret Sword","Fighting","S",85,100,0],["Seed Bomb","Grass","P",80,100,0],["Seed Flare","Grass","S",120,85,0],["Self-Destruct","Normal","P",200,100,0],["Shadow Ball","Ghost","S",80,100,0],["Shadow Claw","Ghost","P",70,100,0],["Shadow Force","Ghost","P",120,100,0],["Shadow Punch","Ghost","P",60,0,0],["Shadow Sneak","Ghost","P",40,100,0],["Shock Wave","Electric","S",60,0,0],["Signal Beam","Bug","S",75,100,0],["Silver Wind","Bug","S",60,100,0],["Skull Bash","Normal","P",100,100,0],["Sky Attack","Flying","P",140,90,0],["Sky Drop","Flying","P",60,100,0],["Sky Uppercut","Fighting","P",85,90,0],["Slam","Normal","P",80,75,0],["Slash","Normal","P",70,100,0],["Sludge","Poison","S",65,100,0],["Sludge Bomb","Poison","S",90,100,0],["Sludge Wave","Poison","S",95,100,0],["Smack Down","Rock","P",50,100,0],["Smelling Salts","Normal","P",60,100,0],["Smog","Poison","S",20,70,0],["Snarl","Dark","S",55,95,0],["Snore","Normal","S",40,100,0],["Solar Beam","Grass","S",120,100,0],["Spacial Rend","Dragon","S",100,95,0],["Spark","Electric","P",65,100,0],["Spike Cannon","Normal","P",20,100,"2-5"],["Steamroller","Bug","P",65,100,0],["Steel Wing","Steel","P",70,90,0],["Stomp","Normal","P",65,100,0],["Stone Edge","Rock","P",100,80,0],["Stored Power","Psychic","S",20,100,0],["Storm Throw","Fighting","P",40,100,0],["Strength","Normal","P",80,100,0],["Struggle","Normal","P",50,0,0],["Struggle Bug","Bug","S",30,100,0],["Submission","Fighting","P",80,80,0],["Sucker Punch","Dark","P",70,100,0],["Superpower","Fighting","P",120,100,0],["Surf","Water","S",95,100,0],["Swift","Normal","S",60,0,0],["Synchronoise","Psychic","S",70,100,0],["Tackle","Normal","P",40,100,0],["Tail Slap","Normal","P",25,85,"2-5"],["Take Down","Normal","P",90,85,0],["Techno Blast","Normal","S",85,100,0],["Thief","Dark","P",40,100,0],["Thrash","Normal","P",120,100,0],["Thunder","Electric","S",120,70,0],["Thunder Fang","Electric","P",65,95,0],["Thunder Punch","Electric","P",75,100,0],["Thunder Shock","Electric","S",40,100,0],["Thunderbolt","Electric","S",95,100,0],["Tri Attack","Normal","S",80,100,0],["Triple Kick","Fighting","P",10,90,3],["Twineedle","Bug","P",25,100,2],["Twister","Dragon","S",40,100,0],["U-turn","Bug","P",70,100,0],["Uproar","Normal","S",90,100,0],["V-create","Fire","P",180,95,0],["Vacuum Wave","Fighting","S",40,100,0],["Venoshock","Poison","S",65,100,0],["Vine Whip","Grass","P",35,100,0],["Vise Grip","Normal","P",55,100,0],["Vital Throw","Fighting","P",70,0,0],["Volt Switch","Electric","S",70,100,0],["Volt Tackle","Electric","P",120,100,0],["Wake-Up Slap","Fighting","P",60,100,0],["Water Gun","Water","S",40,100,0],["Water Pledge","Water","S",50,100,0],["Water Pulse","Water","S",60,100,0],["Water Spout","Water","S",150,100,0],["Waterfall","Water","P",80,100,0],["Weather Ball","Normal","S",50,100,0],["Whirlpool","Water","S",35,85,0],["Wild Charge","Electric","P",90,100,0],["Wing Attack","Flying","P",60,100,0],["Wood Hammer","Grass","P",120,100,0],["Wrap","Normal","P",15,90,0],["X-Scissor","Bug","P",80,100,0],["Zap Cannon","Electric","S",120,50,0],["Zen Headbutt","Psychic","P",80,90,0]];
+const TYPES=["Normal","Fire","Water","Electric","Grass","Ice","Fighting","Poison","Ground","Flying","Psychic","Bug","Rock","Ghost","Dragon","Dark","Steel"];
+
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Math.round(n).toLocaleString();
+const TC={Normal:'#9a9a6e',Fire:'#e6662c',Water:'#4a7ee6',Electric:'#d9a800',Grass:'#4f9e3a',Ice:'#4fb3b0',Fighting:'#b0302a',Poison:'#94409a',Ground:'#b8913c',Flying:'#7f6fd6',Psychic:'#e84a7a',Bug:'#8a9a1a',Rock:'#9e8a32',Ghost:'#5e4a8c',Dragon:'#5a2fe0',Dark:'#5a4a3e',Steel:'#8a8aa8'};
+const chip=t=>t?`<span class="t" style="background:${TC[t]}">${esc(t)}</span>`:'';
+// Gen 5 type chart: attacking type -> {defending: multiplier}
+const CH={};
+TYPES.forEach(a=>CH[a]={});
+const EFF='Normal:Rock.5,Ghost0,Steel.5;Fire:Fire.5,Water.5,Grass2,Ice2,Bug2,Rock.5,Dragon.5,Steel2;Water:Fire2,Water.5,Grass.5,Ground2,Rock2,Dragon.5;Electric:Water2,Electric.5,Grass.5,Ground0,Flying2,Dragon.5;Grass:Fire.5,Water2,Grass.5,Poison.5,Ground2,Flying.5,Bug.5,Rock2,Dragon.5,Steel.5;Ice:Fire.5,Water.5,Grass2,Ice.5,Ground2,Flying2,Dragon2,Steel.5;Fighting:Normal2,Ice2,Poison.5,Flying.5,Psychic.5,Bug.5,Rock2,Ghost0,Dark2,Steel2;Poison:Grass2,Poison.5,Ground.5,Rock.5,Ghost.5,Steel0;Ground:Fire2,Electric2,Grass.5,Poison2,Flying0,Bug.5,Rock2,Steel2;Flying:Electric.5,Grass2,Fighting2,Bug2,Rock.5,Steel.5;Psychic:Fighting2,Poison2,Psychic.5,Dark0,Steel.5;Bug:Fire.5,Grass2,Fighting.5,Poison.5,Flying.5,Psychic2,Ghost.5,Dark2,Steel.5;Rock:Fire2,Ice2,Fighting.5,Ground.5,Flying2,Bug2,Steel.5;Ghost:Normal0,Psychic2,Ghost2,Dark.5,Steel.5;Dragon:Dragon2,Steel.5;Dark:Fighting.5,Psychic2,Ghost2,Dark.5,Steel.5;Steel:Fire.5,Water.5,Electric.5,Ice2,Rock2,Steel.5';
+EFF.split(';').forEach(s=>{const[a,l]=s.split(':');l.split(',').forEach(x=>{const m=x.match(/^([A-Za-z]+)([\d.]+)$/);CH[a][m[1]]=+m[2]})});
+const eff=(at,types)=>types.filter(Boolean).reduce((m,t)=>m*(CH[at][t]??1),1);
+const IMMUNE={Levitate:'Ground','Flash Fire':'Fire','Water Absorb':'Water','Storm Drain':'Water','Dry Skin':'Water','Volt Absorb':'Electric','Lightning Rod':'Electric','Motor Drive':'Electric','Sap Sipper':'Grass'};
+const defMult=(at,mon)=>IMMUNE[mon.ability]===at?0:eff(at,mon.types)*(mon.ability==='Thick Fat'&&(at==='Fire'||at==='Ice')?.5:1)*(mon.ability==='Heatproof'&&at==='Fire'?.5:1);
+
+const DX=new Map(DEX.map(p=>[p[0].toLowerCase(),{name:p[0],types:[p[1],p[2]].filter(Boolean),base:{hp:p[3],atk:p[4],def:p[5],spa:p[6],spd:p[7],spe:p[8]},abilities:p[9].split('|')}]));
+const MV=new Map(MOVES.map(m=>[m[0].toLowerCase(),{name:m[0],type:m[1],cat:m[2]==='P'?'Physical':'Special',bp:m[3],acc:m[4],hits:m[5]}]));
+const sp=n=>DX.get(String(n||'').trim().toLowerCase());
+const mvOf=n=>MV.get(String(n||'').trim().toLowerCase());
+$('dexList').innerHTML=DEX.map(p=>`<option value="${esc(p[0])}">`).join('');
+$('moveList').innerHTML=MOVES.map(m=>`<option value="${esc(m[0])}">`).join('');
+
+const ST=['hp','atk','def','spa','spd','spe'],SL={hp:'HP',atk:'Atk',def:'Def',spa:'SpA',spd:'SpD',spe:'Spe'};
+const NAT=[['Hardy'],['Lonely','atk','def'],['Brave','atk','spe'],['Adamant','atk','spa'],['Naughty','atk','spd'],['Bold','def','atk'],['Docile'],['Relaxed','def','spe'],['Impish','def','spa'],['Lax','def','spd'],['Timid','spe','atk'],['Hasty','spe','def'],['Serious'],['Jolly','spe','spa'],['Naive','spe','spd'],['Modest','spa','atk'],['Mild','spa','def'],['Quiet','spa','spe'],['Bashful'],['Rash','spa','spd'],['Calm','spd','atk'],['Gentle','spd','def'],['Sassy','spd','spe'],['Careful','spd','spa'],['Quirky']];
+const natMult=(n,s)=>{const x=NAT.find(a=>a[0]===n)||NAT[0];return x[1]===s?1.1:x[2]===s?.9:1};
+$('nat').innerHTML=NAT.map(n=>`<option value="${n[0]}">${n[0]}${n[1]?` (+${SL[n[1]]} −${SL[n[2]]})`:''}</option>`).join('');
+const ITEMS=['None','Choice Band','Choice Specs','Choice Scarf','Life Orb','Expert Belt','Leftovers','Focus Sash','Assault Vest'];
+$('it').innerHTML=ITEMS.map(i=>`<option>${i}</option>`).join('');
+
+function stat(base,s,iv,ev,lv,nm){
+  if(s==='hp')return base===1?1:Math.floor((2*base+iv+Math.floor(ev/4))*lv/100)+lv+10;
+  return Math.floor((Math.floor((2*base+iv+Math.floor(ev/4))*lv/100)+5)*nm);
+}
+function stats(m){const d=sp(m.species);if(!d)return null;const o={};ST.forEach(s=>o[s]=stat(d.base[s],s,m.iv[s],m.ev[s],m.lv,natMult(m.nature,s)));return o}
+
+// Gen 5 damage, 16 rolls
+function damage(a,d,mv,o={}){
+  if(!mv||!a||!d)return null;
+  const phys=mv.cat==='Physical';
+  let A=phys?a.st.atk:a.st.spa,D=phys?d.st.def:d.st.spd,bp=mv.bp;
+  if(phys&&(a.ability==='Huge Power'||a.ability==='Pure Power'))A*=2;
+  if((a.item==='Choice Band'&&phys)||(a.item==='Choice Specs'&&!phys))A=Math.floor(A*1.5);
+  if(d.item==='Assault Vest'&&!phys)D=Math.floor(D*1.5);
+  if(d.ability==='Thick Fat'&&(mv.type==='Fire'||mv.type==='Ice'))A=Math.floor(A/2);
+  if(a.ability==='Technician'&&bp<=60)bp=Math.floor(bp*1.5);
+  if(a.ability==='Guts'&&o.burn&&phys)A=Math.floor(A*1.5);
+  const e=defMult(mv.type,d);
+  if(e===0)return{rolls:Array(16).fill(0),eff:0};
+  let base=Math.floor(Math.floor(Math.floor(2*a.lv/5+2)*bp*A/D)/50)+2;
+  if(o.weather==='Rain')base=Math.floor(base*(mv.type==='Water'?1.5:mv.type==='Fire'?.5:1));
+  if(o.weather==='Sun')base=Math.floor(base*(mv.type==='Fire'?1.5:mv.type==='Water'?.5:1));
+  if(o.crit)base*=2;
+  const stab=a.types.includes(mv.type)?(a.ability==='Adaptability'?2:1.5):1;
+  const rolls=[];
+  for(let r=85;r<=100;r++){
+    let x=Math.floor(base*r/100);
+    x=Math.floor(x*stab);x=Math.floor(x*e);
+    if(a.ability==='Tinted Lens'&&e<1)x*=2;
+    if((d.ability==='Filter'||d.ability==='Solid Rock')&&e>1)x=Math.floor(x*.75);
+    if(d.ability==='Multiscale'&&o.full!==false)x=Math.floor(x*.5);
+    if(a.item==='Life Orb')x=Math.floor(x*1.3);
+    if(a.item==='Expert Belt'&&e>1)x=Math.floor(x*1.2);
+    rolls.push(Math.max(1,x));
+  }
+  return{rolls,eff:e};
+}
+// build a combatant
+function mk(name,opt={}){
+  const d=sp(name);if(!d)return null;
+  const lv=opt.lv??50,ev=Object.assign({hp:0,atk:0,def:0,spa:0,spd:0,spe:0},opt.ev||{}),nm=opt.nm||{};
+  const st={};ST.forEach(s=>st[s]=stat(d.base[s],s,31,ev[s],lv,nm[s]||1));
+  return{name:d.name,types:d.types,lv,st,ability:opt.ability??d.abilities[0],item:opt.item||'None'};
+}
+const fromMember=m=>{const d=sp(m.species);if(!d)return null;return{name:d.name,types:d.types,lv:m.lv,st:stats(m),ability:m.ability,item:m.item}};
+
+// ---------- state ----------
+const blank=()=>({species:'',lv:50,nature:'Hardy',ability:'',item:'None',iv:{hp:31,atk:31,def:31,spa:31,spd:31,spe:31},ev:{hp:0,atk:0,def:0,spa:0,spd:0,spe:0},moves:['','','','']});
+const M=(species,nature,ability,item,evs,moves)=>{const b=blank();b.species=species;b.nature=nature;b.ability=ability;b.item=item;evs.forEach((v,i)=>b.ev[ST[i]]=v);b.moves=moves;return b};
+const SAMPLE=()=>[
+  M('Garchomp','Jolly','Rough Skin','Choice Scarf',[4,252,0,0,0,252],['Outrage','Earthquake','Stone Edge','Fire Fang']),
+  M('Rotom-Wash','Bold','Levitate','Leftovers',[252,0,212,0,0,44],['Hydro Pump','Thunderbolt','Volt Switch','Shadow Ball']),
+  M('Ferrothorn','Relaxed','Iron Barbs','Leftovers',[252,0,88,0,168,0],['Power Whip','Rock Tomb','Payback','Bullet Seed']),
+  M('Volcarona','Timid','Flame Body','Life Orb',[0,0,0,252,4,252],['Fiery Dance','Bug Buzz','Giga Drain','Hidden Power']),
+  M('Scizor','Adamant','Technician','Choice Band',[248,252,0,0,8,0],['Bullet Punch','U-turn','Superpower','Pursuit']),
+  M('Hydreigon','Modest','Levitate','Expert Belt',[0,0,0,252,4,252],['Draco Meteor','Dark Pulse','Flamethrower','Earth Power'])];
+let S;
+const KEY='pokemmo-opt-v2';
+try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){S=null}
+const hot=window.claude?.hot?.data;
+if(hot&&hot.team)S=hot;
+if(!S||!Array.isArray(S.team))S={team:SAMPLE(),sel:0,tool:{dcT:'Tyranitar',dcHp:252,dcDf:0,dcN:'1',spT:'Starmie',spE:252,spN:'1.1',spS:'1',bkA:'Excadrill',bkM:'Earthquake',bkE:252,bkN:'1.1',bkH:'1'},money:null,edited:false};
+const hist=[];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+window.claude?.hot?.snapshot?.(()=>S);
+const cur=()=>S.team[S.sel];
+
+// ---------- team strip ----------
+function drawTeam(){
+  $('team').innerHTML=S.team.map((m,i)=>{
+    const d=sp(m.species),st=d&&stats(m);
+    const body=d?`<b>${esc(d.name)}</b><span class="chips">${d.types.map(chip).join('')}</span><span class="mini">${ST.map(s=>`<span>${SL[s]}</span><i style="width:${Math.min(100,st[s]/ (m.lv*4+ (s==='hp'?m.lv:0)) *100).toFixed(0)}%"></i><span>${st[s]}</span>`).join('')}</span>`:`<b class="empty">Empty slot</b><span class="note">Pick to add a Pokémon</span>`;
+    return`<button class="slot" type="button" data-i="${i}" aria-pressed="${i===S.sel}">${body}</button>`}).join('');
+  $('sampleNote').hidden=!!S.edited;
+}
+$('team').addEventListener('click',e=>{const b=e.target.closest('.slot');if(!b)return;S.sel=+b.dataset.i;save();drawAll()});
+
+// ---------- editor ----------
+function drawEditor(){
+  const m=cur(),d=sp(m.species);
+  $('sp').value=m.species;$('lv').value=m.lv;$('nat').value=m.nature;$('it').value=m.item;
+  const abs=d?d.abilities:[];
+  $('ab').innerHTML=abs.map(a=>`<option>${esc(a)}</option>`).join('')||'<option value="">—</option>';
+  if(d&&!abs.includes(m.ability))m.ability=abs[0];
+  $('ab').value=m.ability||'';
+  $('spTypes').innerHTML=d?d.types.map(chip).join(''):'';
+  m.moves.forEach((v,i)=>$('mv'+i).value=v);
+  drawEv();
+}
+function drawEv(){
+  const m=cur(),d=sp(m.species),st=d&&stats(m);
+  $('evBody').innerHTML=ST.map(s=>{const nm=natMult(m.nature,s);const cls=nm>1?'plus':nm<1?'minus':'';
+    return`<tr><td class="${cls}"><b>${SL[s]}</b>${nm>1?' +':nm<1?' −':''}</td><td>${d?d.base[s]:'–'}</td><td><input id="iv-${s}" data-k="iv" data-s="${s}" type="number" min="0" max="31" inputmode="numeric" value="${m.iv[s]}"></td><td><input id="ev-${s}" data-k="ev" data-s="${s}" type="number" min="0" max="252" step="4" inputmode="numeric" value="${m.ev[s]}"></td><td><div class="bar" style="width:${d?Math.min(100,d.base[s]/1.8):0}%"></div></td><td class="stat">${st?st[s]:'–'}</td></tr>`}).join('');
+  const used=ST.reduce((a,s)=>a+m.ev[s],0);
+  $('evLeft').innerHTML=used>510?`<span class="badt">${used} EVs used, ${used-510} over the 510 limit.</span>`:`${used} of 510 EVs used, ${510-used} left.`;
+}
+function snap(){hist.push(JSON.stringify(S.team));if(hist.length>50)hist.shift()}
+function changed(){S.edited=true;save();drawTeam();drawTools();drawMatrix()}
+$('evBody').addEventListener('change',e=>{const t=e.target;if(!t.dataset.k)return;snap();const m=cur();const max=t.dataset.k==='iv'?31:252;m[t.dataset.k][t.dataset.s]=Math.max(0,Math.min(max,Math.round(+t.value||0)));drawEv();changed()});
+$('sp').addEventListener('change',()=>{const d=sp($('sp').value);snap();const m=cur();if(!$('sp').value.trim()){S.team[S.sel]=blank()}else if(d){m.species=d.name;m.ability=d.abilities[0]}else{$('sp').value=m.species;return}drawEditor();changed()});
+$('lv').addEventListener('change',()=>{snap();cur().lv=Math.max(1,Math.min(100,Math.round(+$('lv').value||50)));drawEditor();changed()});
+$('nat').addEventListener('change',()=>{snap();cur().nature=$('nat').value;drawEv();changed()});
+$('ab').addEventListener('change',()=>{snap();cur().ability=$('ab').value;changed()});
+$('it').addEventListener('change',()=>{snap();cur().item=$('it').value;changed()});
+[0,1,2,3].forEach(i=>$('mv'+i).addEventListener('change',()=>{snap();const v=$('mv'+i).value.trim(),m=mvOf(v);cur().moves[i]=m?m.name:v;$('mv'+i).value=cur().moves[i];changed()}));
+$('undoBtn').addEventListener('click',()=>{const h=hist.pop();if(!h)return;S.team=JSON.parse(h);save();drawAll()});
+$('clearBtn').addEventListener('click',()=>{snap();S.team[S.sel]=blank();save();drawAll()});
+
+// ---------- tools ----------
+const T=S.tool;
+['dcT','dcHp','dcDf','dcN','dcW','dcC','spT','spE','spN','spS','bkA','bkM','bkE','bkN','bkI','bkH'].forEach(id=>{if(T[id]!=null)$(id).value=T[id];$(id).addEventListener('change',()=>{const v=$(id).value;const n=id==='dcT'||id==='spT'||id==='bkA'?sp(v)?.name:id==='bkM'?mvOf(v)?.name:null;T[id]=n||v;if(n)$(id).value=n;if(id==='dcT'||id==='bkA')T[id==='dcT'?'dcAb':'bkAb']=null;save();drawTools()})});
+['dcAb','bkAb'].forEach(id=>$(id).addEventListener('change',()=>{T[id]=$(id).value;save();drawTools()}));
+const abOpts=(id,name)=>{const d=sp(name);const a=d?d.abilities:[];$(id).innerHTML=a.map(x=>`<option>${esc(x)}</option>`).join('')||'<option value="">—</option>';if(!a.includes(T[id]))T[id]=a[0]||'';$(id).value=T[id]};
+const ko=(rolls,hp)=>{const max=rolls[15],min=rolls[0];if(!max)return'No damage';for(let n=1;n<=8;n++){const hit=rolls.filter(r=>r*n>=hp).length;if(hit===16)return`Guaranteed ${n}HKO`;if(hit>0)return`${(hit/16*100).toFixed(1)}% chance to ${n}HKO`}return'9 or more hits to KO'};
+const effTxt=e=>e===0?'no effect':e>=4?'4× super effective':e>=2?'super effective':e<=.25?'¼ damage':e<1?'not very effective':'neutral';
+
+function drawTools(){
+  const m=cur(),me=fromMember(m);
+  // damage calc
+  const mvs=m.moves.map(mvOf).filter(Boolean);
+  const prev=$('dcMove').value;
+  $('dcMove').innerHTML=mvs.map(x=>`<option>${esc(x.name)}</option>`).join('')||'<option value="">No damaging moves</option>';
+  if(mvs.some(x=>x.name===prev))$('dcMove').value=prev;
+  abOpts('dcAb',T.dcT);abOpts('bkAb',T.bkA);
+  const mv=mvOf($('dcMove').value);
+  let out='';
+  if(!me)out='<p>Choose a Pokémon for this slot first.</p>';
+  else if(!mv)out='<p>Give this Pokémon a damaging move to calculate.</p>';
+  else{
+    const phys=mv.cat==='Physical',dfn=+$('dcDf').value||0,ev={hp:+$('dcHp').value||0};ev[phys?'def':'spd']=dfn;
+    const nm={};nm[phys?'def':'spd']=+$('dcN').value;
+    const tg=mk(T.dcT,{lv:m.lv,ev,nm,ability:$('dcAb').value});
+    if(!tg)out='<p>Type a target Pokémon.</p>';
+    else{const r=damage(me,tg,mv,{weather:$('dcW').value,crit:$('dcC').value==='1'});const hp=tg.st.hp;
+      const p=x=>(x/hp*100).toFixed(1);
+      out=`<div class="big">${p(r.rolls[0])}–${p(r.rolls[15])}%</div><p>${esc(me.name)}'s ${esc(mv.name)} does ${r.rolls[0]}–${r.rolls[15]} to ${esc(tg.name)} (${hp} HP), ${effTxt(r.eff)}${mv.hits?`, per hit (${esc(mv.hits)} hits)`:''}.</p><p class="sum">${ko(r.rolls,hp)}</p>${mv.acc&&mv.acc<100?`<p class="note">${mv.acc}% accurate.</p>`:''}`}
+  }
+  $('dcOut').innerHTML=out;
+
+  // speed optimizer
+  const d=sp(m.species),tgS=sp(T.spT);
+  if(!d||!tgS)$('spOut').innerHTML='<p>Pick your Pokémon and a target.</p>';
+  else{
+    const their=Math.floor(stat(tgS.base.spe,'spe',31,+$('spE').value||0,m.lv,+$('spN').value)*+$('spS').value);
+    const myMult=m.item==='Choice Scarf'?1.5:1;
+    const need=nm=>{for(let e=0;e<=252;e+=4){if(Math.floor(stat(d.base.spe,'spe',m.iv.spe,e,m.lv,nm)*myMult)>their)return e}return null};
+    const nNow=natMult(m.nature,'spe'),eNow=need(nNow),ePlus=nNow<1.1?need(1.1):null;
+    const now=Math.floor(m.ev.spe>=0?stat(d.base.spe,'spe',m.iv.spe,m.ev.spe,m.lv,nNow)*myMult:0);
+    let h=`<p>${esc(tgS.name)} reaches <b>${their}</b> Speed. You have <b>${now}</b>${myMult>1?' with Choice Scarf':''}.</p>`;
+    if(eNow!=null)h+=`<div class="big">${eNow} EVs</div><p>That's the least Speed EVs to outspeed with your ${esc(m.nature)} nature${eNow<m.ev.spe?`, ${m.ev.spe-eNow} fewer than you're spending now`:eNow>m.ev.spe?`, ${eNow-m.ev.spe} more than now`:''}.</p><button type="button" id="spApply">Set Speed EVs to ${eNow}</button>`;
+    else h+=`<p class="badt sum">Can't outspeed with this nature even at 252 EVs.</p>`;
+    if(ePlus!=null)h+=`<p class="note">With a +Speed nature you'd need ${ePlus} EVs.</p>`;else if(nNow<1.1&&eNow==null)h+=`<p class="note">A +Speed nature doesn't get there either.</p>`;
+    $('spOut').innerHTML=h;
+    $('spApply')?.addEventListener('click',()=>{snap();m.ev.spe=eNow;drawEv();changed()});
+  }
+
+  // bulk optimizer
+  const am=mvOf(T.bkM),aD=sp(T.bkA);
+  if(!d||!am||!aD)$('bkOut').innerHTML='<p>Pick your Pokémon, an attacker and one of its damaging moves.</p>';
+  else{
+    const phys=am.cat==='Physical',ds=phys?'def':'spd',as=phys?'atk':'spa';
+    const aev={};aev[as]=+$('bkE').value||0;const anm={};anm[as]=+$('bkN').value;
+    const iv=$('bkI').value;const item=iv==='Choice Band / Specs'?(phys?'Choice Band':'Choice Specs'):iv||'None';
+    const att=mk(T.bkA,{lv:m.lv,ev:aev,nm:anm,item,ability:$('bkAb').value});
+    const hits=+$('bkH').value;
+    const other=ST.filter(s=>s!=='hp'&&s!==ds).reduce((a,s)=>a+m.ev[s],0);
+    const budget=Math.min(504,510-other);
+    let best=null;
+    for(let h=0;h<=252;h+=4)for(let f=0;f<=252;f+=4){
+      if(h+f>budget)break;
+      if(best&&h+f>=best.t)break;
+      const t=Object.assign({},m,{ev:Object.assign({},m.ev,{hp:h,[ds]:f})});
+      const meD={name:d.name,types:d.types,lv:m.lv,st:stats(t),ability:m.ability,item:m.item};
+      const r=damage(att,meD,am,{full:true});
+      const r2=hits===2?damage(att,meD,am,{full:false}):r;
+      const worst=hits===1?r.rolls[15]:r.rolls[15]+r2.rolls[15];
+      if(worst<meD.st.hp){best={h,f,t:h+f,hp:meD.st.hp,worst};break}
+    }
+    const cm={name:d.name,types:d.types,lv:m.lv,st:stats(m),ability:m.ability,item:m.item};
+    const rc=damage(att,cm,am,{});const pc=x=>(x/cm.st.hp*100).toFixed(1);
+    let h=`<p>Right now ${esc(att.name)}'s ${esc(am.name)} does <b>${pc(rc.rolls[0])}–${pc(rc.rolls[15])}%</b> to you (${effTxt(rc.eff)}).</p>`;
+    if(rc.eff===0)h+='<p class="good sum">You are immune, no EVs needed.</p>';
+    else if(best)h+=`<div class="big">${best.h} HP / ${best.f} ${SL[ds]}</div><p>Least EVs (${best.t}) to survive ${hits===2?'two hits':'the hit'} at the top roll, leaving ${budget-best.t>0?budget-best.t:0} spare from what your other stats don't use.</p><button type="button" id="bkApply">Use this spread</button>`;
+    else h+=`<p class="badt sum">No spread survives ${hits===2?'two hits':'this hit'} within your ${budget} free EVs. Try a ${ds==='def'?'+Def':'+SpD'} nature or fewer EVs elsewhere.</p>`;
+    $('bkOut').innerHTML=h;
+    $('bkApply')?.addEventListener('click',()=>{snap();m.ev.hp=best.h;m.ev[ds]=best.f;drawEv();changed()});
+  }
+}
+$('dcMove').addEventListener('change',drawTools);
+
+// ---------- matrix and coverage ----------
+function drawMatrix(){
+  const mons=S.team.map(m=>{const d=sp(m.species);return d?{name:d.name,types:d.types,ability:m.ability}:null}).filter(Boolean);
+  const cls=v=>v===0?'m0':v>=4?'m4':v>=2?'m2':v<=.25?'mq':v<1?'mh':'';
+  const lab=v=>v===0?'0':v===.25?'¼':v===.5?'½':v===1?'':v+'×';
+  $('matrix').innerHTML=`<thead><tr><th>Attack</th>${mons.map(m=>`<th title="${esc(m.name)}">${esc(m.name.slice(0,4))}</th>`).join('')}<th>Weak</th><th>Resist</th></tr></thead><tbody>`+TYPES.map(t=>{
+    const vs=mons.map(m=>defMult(t,m));const w=vs.filter(v=>v>1).length,r=vs.filter(v=>v<1).length;
+    return`<tr><td>${chip(t)}</td>${vs.map(v=>`<td class="${cls(v)}">${lab(v)}</td>`).join('')}<td class="${w>=3?'badt sum':''}">${w||''}</td><td class="${r?'good':''}">${r||''}</td></tr>`}).join('')+'</tbody>';
+  const moves=[...new Set(S.team.filter(m=>sp(m.species)).flatMap(m=>m.moves.map(mvOf).filter(Boolean).map(x=>x.type)))];
+  const rows=TYPES.map(t=>({t,b:moves.length?Math.max(...moves.map(a=>CH[a][t]??1)):0}));
+  const gaps=rows.filter(r=>r.b<1).map(r=>r.t);
+  $('covNote').textContent=moves.length?`Best multiplier any of your damaging moves gets against each type.${gaps.length?` Nothing hits ${gaps.join(', ')} for neutral damage.`:''} Hidden Power counts as Normal.`:'Add damaging moves to see coverage.';
+  $('cov').innerHTML=rows.map(r=>`<div>${chip(r.t)}<b class="${r.b>=2?'good':r.b<1?'badt':''}">${r.b===0?'—':r.b+'×'}</b></div>`).join('');
+}
+
+// ---------- money ----------
+const MDEF=()=>[
+  {id:'gym',name:'Gym rematches',kind:'run',p:{pay:22000,min:4,cost:1500,cap:8},help:'Payout per leader, minutes per fight, healing cost, rematches you can do per day.'},
+  {id:'e4',name:'Elite Four runs',kind:'run',p:{pay:65000,min:18,cost:6000,cap:1},help:'Payout for the full run, minutes start to finish, healing and items used, runs per day.'},
+  {id:'payday',name:'Pay Day hordes',kind:'payday',p:{lv:60,uses:3,amulet:2,fights:90,costH:15000},help:'Pay Day drops 5 × your level each use; Amulet Coin doubles it. Cost is Ethers, Leppa berries and repels per hour.'},
+  {id:'pickup',name:'Pickup',kind:'pickup',p:{pickers:5,chance:10,enc:140,value:900,costH:8000},help:'Pokémon with Pickup, % chance each finds an item, encounters per hour, average resale value per item, Sweet Scent or PP upkeep per hour.'},
+  {id:'berry',name:'Berry farming',kind:'berry',p:{plots:40,yield:4,price:1100,seed:700,extra:300,grow:44,active:25},help:'Plots, berries per plant, sale price, seed cost and mulch or water cost per plot, hours to grow, minutes spent planting and harvesting.'},
+  {id:'gtl',name:'GTL flipping',kind:'gtl',p:{buy:9500,sell:12500,fee:5,flips:6,minG:60},help:'Buy and sell price per item, listing fee %, flips completed, minutes spent watching listings.'}];
+const LBL={pay:'Payout',min:'Minutes per run',cost:'Cost per run',cap:'Runs per day',lv:'Pay Day user level',uses:'Pay Day uses per fight',amulet:'Amulet Coin multiplier',fights:'Fights per hour',pickers:'Pickup users',chance:'Find chance %',enc:'Battles per hour',value:'Avg item value',plots:'Plots',yield:'Berries per plant',price:'Berry sale price',seed:'Seed cost',extra:'Mulch / water per plot',grow:'Grow time (hours)',active:'Active minutes per cycle',buy:'Buy price',sell:'Sell price',fee:'GTL fee %',flips:'Flips per session',inc:'Income per run',costH:'Cost per hour',minG:'Minutes spent'};
+function calc(x){const p=x.p;
+  switch(x.kind){
+    case'run':{const net=p.pay-p.cost,ph=net*60/Math.max(.1,p.min);return{ph,line:`${fmt(net)} per run. Daily cap ${p.cap} run${p.cap==1?'':'s'}: ${fmt(net*p.cap)} a day in ${fmt(p.min*p.cap)} min.`}}
+    case'payday':{const per=5*p.lv*p.uses*p.amulet;const ph=per*p.fights-p.costH;return{ph,line:`${fmt(per)} per fight before costs.`}}
+    case'pickup':{const items=p.pickers*p.chance/100*p.enc;const ph=items*p.value-p.costH;return{ph,line:`About ${items.toFixed(0)} items an hour.`}}
+    case'berry':{const net=p.plots*(p.yield*p.price-p.seed-p.extra);const ph=net*60/Math.max(1,p.active);return{ph,line:`${fmt(net)} per ${p.grow} h harvest, ${fmt(net*24/Math.max(1,p.grow))} per real day while it grows on its own.`}}
+    case'gtl':{const per=p.sell*(1-p.fee/100)-p.buy;const ph=per*p.flips*60/Math.max(1,p.minG);return{ph,line:`${fmt(per)} margin per item after the fee.${per<=0?' Losing money at these prices.':''}`}}
+    case'custom':{const net=p.inc-p.cost;return{ph:net*60/Math.max(.1,p.min),line:`${fmt(net)} per run.`}}
+  }}
+function drawMoney(){
+  if(!S.money)S.money=MDEF();
+  const res=S.money.map(x=>({x,...calc(x)})).sort((a,b)=>b.ph-a.ph);
+  const top=Math.max(1,...res.map(r=>r.ph));
+  $('rank').innerHTML=res.map(r=>`<div class="rk"><span>${esc(r.x.name)}</span><div class="b" style="width:${Math.max(1,r.ph/top*100)}%"></div><span>${fmt(r.ph)}/h</span></div>`).join('');
+  $('rankNote').textContent=`Best for your time: ${res[0].x.name}. Berry figures are per active hour, since the plants grow while you do something else.`;
+  $('methods').innerHTML=S.money.map((x,i)=>{const r=calc(x);return`<div class="panel method"><h3><span>${x.kind==='custom'?`<input id="mn-${i}" data-i="${i}" data-n="1" value="${esc(x.name)}" aria-label="Method name">`:esc(x.name)}</span><span class="out">${fmt(r.ph)}/h</span></h3><div class="grid">${Object.keys(x.p).map(k=>`<label>${LBL[k]}<input id="m-${i}-${k}" data-i="${i}" data-k="${k}" type="number" inputmode="decimal" value="${x.p[k]}"></label>`).join('')}</div><p>${esc(r.line)}</p><p>${esc(x.help)}</p>${x.kind==='custom'?`<div class="row" style="margin:8px 0 0"><button class="ghost" type="button" data-del="${i}">Remove</button></div>`:''}</div>`}).join('');
+}
+$('methods').addEventListener('change',e=>{const t=e.target,i=+t.dataset.i;if(isNaN(i))return;if(t.dataset.n)S.money[i].name=t.value||'Custom method';else S.money[i].p[t.dataset.k]=+t.value||0;save();const f=document.activeElement?.id;drawMoney();if(f)$(f)?.focus()});
+$('methods').addEventListener('click',e=>{const d=e.target.dataset.del;if(d==null)return;S.money.splice(+d,1);save();drawMoney()});
+$('addM').addEventListener('click',()=>{S.money.push({id:'c'+Date.now(),name:'Custom method',kind:'custom',p:{inc:20000,cost:2000,min:10},help:'Income per run, cost per run, minutes per run.'});save();drawMoney();$('mn-'+(S.money.length-1))?.focus()});
+$('resetM').addEventListener('click',()=>{S.money=MDEF();save();drawMoney()});
+
+// ---------- routing ----------
+function route(){const money=location.hash==='#money';$('teamView').hidden=money;$('moneyView').hidden=!money;$('navTeam').setAttribute('aria-current',money?'false':'page');$('navMoney').setAttribute('aria-current',money?'page':'false');if(money)drawMoney()}
+window.addEventListener('hashchange',route);
+function drawAll(){drawTeam();drawEditor();drawTools();drawMatrix()}
+drawAll();route();
+}
+</script>
 </body>
 </html>
