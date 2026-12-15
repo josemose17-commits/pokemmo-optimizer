@@ -42,6 +42,8 @@ function roleFor(d,m){
   const adj=s=>d.base[s]+(m.iv[s]-31)/2;
   let A=adj('atk');if(d.abilities.some(a=>a==='Huge Power'||a==='Pure Power'))A*=2;
   const C=adj('spa'),Sp=adj('spe'),bulk=(adj('hp')+adj('def')+adj('spd'))/3,off=Math.max(A,C),phys=A>=C;
+  const nn=m.lockNat&&m.nature&&NAT.find(n=>n[0]===m.nature);
+  if(nn&&nn[1]){const k=nn[1];if(k==='def')return'Physical wall';if(k==='spd')return'Special wall';if(k==='atk')return Sp>=80?'Physical sweeper':'Bulky physical attacker';if(k==='spa')return Sp>=80?'Special sweeper':'Bulky special attacker';if(k==='spe')return phys?'Physical sweeper':'Special sweeper'}
   if(S.prefs.goal==='pve'||off>=100||off>=bulk+10)return Sp>=80?(phys?'Physical sweeper':'Special sweeper'):(phys?'Bulky physical attacker':'Bulky special attacker');
   return adj('def')>=adj('spd')?'Physical wall':'Special wall';
 }
@@ -57,12 +59,15 @@ function buildFor(role,d,m){
     'Special wall':{n:phys?'Careful':'Calm',ev:{hp:252,spd:252,def:4},it:'Leftovers'}}[role];
 }
 function optimizeMember(i){
-  const m=S.team[i],d=sp(m.species);if(!d)return;
+  const m=S.team[i];if(!sp(m.species))return;return optimizeM(m,teamWeights(i,m.lv));
+}
+function optimizeM(m,tw){
+  const d=sp(m.species);if(!d)return;
   const auto=!m.role||m.role==='Auto',role=auto?roleFor(d,m):m.role,b=buildFor(role,d,m);
-  m.nature=b.n;m.ev=Object.assign({hp:0,atk:0,def:0,spa:0,spd:0,spe:0},b.ev);m.item=b.it;
-  const st=stats(m),tw=teamWeights(i,m.lv),wall=role.includes('wall');
+  const keepNat=m.lockNat&&m.nature;if(!keepNat)m.nature=b.n;m.ev=Object.assign({hp:0,atk:0,def:0,spa:0,spd:0,spe:0},b.ev);m.item=b.it;
+  const st=stats(m),wall=role.includes('wall');
   let best=null;
-  for(const ab of d.abilities){const r=pickMoves(d,st,m.lv,ab,tw.w);const tot=r.score+(ABS[ab]??2)/100*(wall&&DEFAB.has(ab)?2:1);if(!best||tot>best.tot)best={...r,ab,tot}}
+  for(const ab of(m.lockAb&&d.abilities.includes(m.ability)?[m.ability]:d.abilities)){const r=pickMoves(d,st,m.lv,ab,tw.w);const tot=r.score+(ABS[ab]??2)/100*(wall&&DEFAB.has(ab)?2:1);if(!best||tot>best.tot)best={...r,ab,tot}}
   m.ability=best.ab;m.moves=[...best.moves,'','','',''].slice(0,4);
   // explanation
   const opp=oppFor(m.lv),n=opp.length;
@@ -76,24 +81,26 @@ function optimizeMember(i){
   h+=`<p>These moves take ${avg.toFixed(0)}% of a fully evolved Pokémon's HP per hit on average and hit ${Math.round(neutral/n*100)}% of the ${n} for neutral damage or better.${fast!=null?` Outspeeds ${Math.round(fast/n*100)}% of them even when they run max Speed.`:''}</p>`;
   if(tw.any){const helped=opp.filter((x,j)=>tw.others[j]<.35&&best.best[j]>=.5).length;if(helped)h+=`<p>Moves lean toward Pokémon the rest of your team hits poorly: this set does at least half their HP to ${helped} of them.</p>`}
   if(lowIv.length)h+=`<p class="badt">Your ${lowIv.map(s=>`${SL[s]} IV of ${m.iv[s]}`).join(' and ')} costs about ${lowIv.map(s=>Math.round((31-m.iv[s])*m.lv/100))[0]} points; breeding a better one helps.</p>`;
+  if(keepNat&&m.nature!==b.n)h+=`<p>Kept your Pokémon's ${esc(m.nature)} nature; a new one would be ${esc(b.n)}.</p>`;
   if(wall)h+='<p class="note">Walls usually run status moves such as Toxic, Recover or Will-O-Wisp in two slots. This only picks attacks, so swap two in yourself.</p>';
   m.why=h;
+  return{score:best.score,arr:best.best};
 }
 $('optOne').addEventListener('click',()=>{snap();optimizeMember(S.sel);drawEditor();changed()});
 $('optTeam').addEventListener('click',()=>{snap();S.team.forEach((m,i)=>optimizeMember(i));S.team.forEach((m,i)=>optimizeMember(i));drawEditor();changed()});
 $('role').addEventListener('change',()=>{cur().role=$('role').value;save()});
+$('lockNat').addEventListener('change',()=>{const m=cur();m.lockNat=m.lockAb=$('lockNat').checked;save()});
 
 // ---------- your box and teammate finder ----------
-const parseOwned=()=>{const ok=new Set(),bad=[];S.prefs.owned.split(/[,\n;]/).map(s=>s.trim()).filter(Boolean).forEach(s=>{const d=sp(s);d?ok.add(d.name):bad.push(s)});return{ok,bad}};
-$('goal').value=S.prefs.goal;$('owned').value=S.prefs.owned;$('ownedOnly').checked=S.prefs.ownedOnly;
+const parseOwned=()=>({ok:new Set(S.box.map(b=>b.species)),bad:[]});
+$('goal').value=S.prefs.goal;$('ownedOnly').checked=S.prefs.ownedOnly;
 $('goal').addEventListener('change',()=>{S.prefs.goal=$('goal').value;save()});
-$('owned').addEventListener('change',()=>{S.prefs.owned=$('owned').value;save();drawSugs()});
 $('ownedOnly').addEventListener('change',()=>{S.prefs.ownedOnly=$('ownedOnly').checked;save();drawSugs()});
 const bestDefAb=d=>d.abilities.find(a=>IMMUNE[a])||d.abilities[0];
 let sugList=[];
 function drawSugs(){
   const own=parseOwned();
-  $('ownedNote').textContent=own.ok.size||own.bad.length?`${own.ok.size} Pokémon recognised.${own.bad.length?` Not recognised: ${own.bad.join(', ')}.`:''}`:'';
+  $('ownedNote').innerHTML=buildMsg||(S.box.length?`You have ${S.box.length} Pokémon saved in <a href="#box">My Pokémon</a>.`:`Save the Pokémon you own in <a href="#box">My Pokémon</a> to build teams from them.`);
   const mem=S.team.filter(m=>sp(m.species)),mons=mem.map(m=>({...sp(m.species),ability:m.ability}));
   const weak={};TYPES.forEach(t=>weak[t]=mons.reduce((a,m)=>{const v=defMult(t,m);return a+(v>1?1:v<1?-1:0)},0));
   const mt=[...new Set(mem.flatMap(m=>m.moves.map(mvOf).filter(Boolean).map(x=>x.type)))];
@@ -106,8 +113,8 @@ function drawSugs(){
     s+=ST.reduce((a,k)=>a+d.base[k],0)/120;
     return{d,s,rs,im,cv,wk,ab}}).sort((a,b)=>b.s-a.s).slice(0,8);
   const wt=TYPES.filter(t=>weak[t]>0).sort((a,b)=>weak[b]-weak[a]);
-  $('sugSub').textContent=(S.prefs.ownedOnly&&!own.ok.size?'Add the Pokémon you own above to limit these to your box. ':'')+(mons.length?`Ranked by how well they cover your team's weak spots${wt.length?` (${wt.map(t=>`${t} ×${weak[t]}`).join(', ')})`:''} and the types your moves can't hit hard${gaps.length?` (${gaps.join(', ')})`:''}, plus overall stats.`:'Add Pokémon to your team to get suggestions that patch its weak spots.')+(only?' Only Pokémon you own are shown.':' Fully evolved, non-legendary Pokémon.');
+  $('sugSub').textContent=(S.prefs.ownedOnly&&!own.ok.size?'Save your Pokémon in the My Pokémon tab to limit these to what you own. ':'')+(mons.length?`Ranked by how well they cover your team's weak spots${wt.length?` (${wt.map(t=>`${t} ×${weak[t]}`).join(', ')})`:''} and the types your moves can't hit hard${gaps.length?` (${gaps.join(', ')})`:''}, plus overall stats.`:'Add Pokémon to your team to get suggestions that patch its weak spots.')+(only?' Only Pokémon you own are shown.':' Fully evolved, non-legendary Pokémon.');
   const full=S.team.every(m=>sp(m.species)),tgt=full?sp(cur().species)?.name:null;
-  $('sugs').innerHTML=sugList.length?sugList.map((r,i)=>`<div class="panel sug"><b>${esc(r.d.name)}</b><span class="chips">${r.d.types.map(chip).join('')}</span><ul>${r.im.length?`<li>Immune to ${r.im.join(', ')}${r.ab&&IMMUNE[r.ab]?` (${esc(r.ab)})`:''}</li>`:''}${r.rs.length?`<li>Resists ${r.rs.join(', ')}</li>`:''}${r.cv.length?`<li>STAB hits ${r.cv.join(', ')} super effectively</li>`:''}${r.wk.length?`<li class="badt">Also weak to ${r.wk.join(', ')}</li>`:''}${!r.im.length&&!r.rs.length&&!r.cv.length?`<li>Strong stats (${ST.reduce((a,k)=>a+r.d.base[k],0)} total); patches no weak spot</li>`:''}</ul><button type="button" data-sug="${i}">${full?`Replace ${esc(tgt)}`:'Add and optimize'}</button></div>`).join(''):'<p class="note">No matches. Add more Pokémon you own, or untick "Only suggest these".</p>';
+  $('sugs').innerHTML=sugList.length?sugList.map((r,i)=>`<div class="panel sug"><b>${esc(r.d.name)}</b><span class="chips">${r.d.types.map(chip).join('')}</span><ul>${r.im.length?`<li>Immune to ${r.im.join(', ')}${r.ab&&IMMUNE[r.ab]?` (${esc(r.ab)})`:''}</li>`:''}${r.rs.length?`<li>Resists ${r.rs.join(', ')}</li>`:''}${r.cv.length?`<li>STAB hits ${r.cv.join(', ')} super effectively</li>`:''}${r.wk.length?`<li class="badt">Also weak to ${r.wk.join(', ')}</li>`:''}${!r.im.length&&!r.rs.length&&!r.cv.length?`<li>Strong stats (${ST.reduce((a,k)=>a+r.d.base[k],0)} total); patches no weak spot</li>`:''}</ul><button type="button" data-sug="${i}">${full?`Replace ${esc(tgt)}`:'Add and optimize'}</button></div>`).join(''):'<p class="note">No matches. Save more Pokémon in My Pokémon, or untick "Only use my Pokémon".</p>';
 }
-$('sugs').addEventListener('click',e=>{const i=e.target.dataset.sug;if(i==null)return;snap();let slot=S.team.findIndex(m=>!sp(m.species));if(slot<0)slot=S.sel;const b=blank();b.species=sugList[+i].d.name;b.lv=S.team[slot].lv||50;b.role='Auto';S.team[slot]=b;S.sel=slot;optimizeMember(slot);save();drawAll();changed();$('editor').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
+$('sugs').addEventListener('click',e=>{const i=e.target.dataset.sug;if(i==null)return;snap();let slot=S.team.findIndex(m=>!sp(m.species));if(slot<0)slot=S.sel;const nm=sugList[+i].d.name,bx=S.box.filter(x=>x.species===nm).sort((a,c)=>ivSum(c)-ivSum(a))[0];const b=bx?fromBox(bx):blank();if(!bx){b.species=nm;b.lv=S.team[slot].lv||50}b.role='Auto';S.team[slot]=b;S.sel=slot;optimizeMember(slot);save();drawAll();changed();$('editor').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});

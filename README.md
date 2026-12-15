@@ -2,6 +2,7 @@
 
 A single-page planner for PokeMMO, with two tabs:
 
+- **My Pokémon**: save the Pokémon you own with nature, ability, level and IVs, one at a time or by pasting a list (`Garchomp Jolly Rough Skin 31/31/20/5/31/31`, one per line). *Build my best team* picks the six that work best together and optimizes each one while keeping its real nature and IVs.
 - **Optimize**: set your goal (PvP singles or PvE gyms and Elite Four) and the Pokémon you own. *Optimize this Pokémon* picks a role from its stats and your IVs, then sets nature, EVs, item, ability and the four best moves it can learn, scored against every fully evolved Pokémon. *Optimize whole team* does all six and weights each member's moves toward Pokémon the rest of the team handles badly. *Teammates that fit* ranks Pokémon (only ones you own, if you tick the box) by how well they cover your team's weak spots.
 - **Team & EVs**: six team slots with natures, abilities, items, IVs, EVs and moves; a Gen 5 damage calc; a speed optimizer (fewest Speed EVs to outspeed a target); a bulk optimizer (fewest HP + Def/SpD EVs to survive a given hit); and a team type check showing weaknesses and move coverage.
 - **Money planner**: ranks money methods (gym rematches, Elite Four runs, Pay Day hordes, Pickup, berry farming, GTL flipping, or your own) by profit per hour. Every figure is editable; the starting numbers are samples, so replace them with your own.
@@ -18,7 +19,7 @@ Base stats, moves and the type chart are Gen 5 (no Fairy type), compiled from Po
 
 ## Rebuilding the data
 
-`tools/build-data.js` turns Showdown's `pokedex.json`, `moves.json`, `learnsets.json` and the Gen 8 → Gen 5 `pokedex.ts` / `moves.ts` override chain into `data.js` (stats, abilities, Gen 1–5 learnsets, damaging moves). The page loads `data.js` beside `index.html`. `tools/template.html`, `tools/opt.js` and `tools/patch.py` are the sources `index.html` is assembled from.
+`tools/build-data.js` turns Showdown's `pokedex.json`, `moves.json`, `learnsets.json` and the Gen 8 → Gen 5 `pokedex.ts` / `moves.ts` override chain into `data.js` (stats, abilities, Gen 1–5 learnsets, damaging moves). The page loads `data.js` beside `index.html`. `tools/template.html`, `tools/opt.js`, `tools/box.js`, `tools/box.html` and `tools/patch.py` are the sources `index.html` is assembled from.
 
 ## Previous project
 
