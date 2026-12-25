@@ -92,7 +92,7 @@ function engineInput(opts){
   S.team.forEach((m,i)=>{if(!sp(m.species))return;if(m.custom||!auto)fixed.push({species:m.species,nature:m.nature,ability:m.ability,item:m.item,ev:m.ev,iv:m.iv,moves:m.moves.filter(Boolean),slot:i,boxId:m.boxId&&boxById(m.boxId)?m.boxId:null})});
   const box=S.box.filter(b=>sp(b.species)&&!(opts.skip&&opts.skip===b.id)).map(b=>({id:b.id,species:b.species,nature:b.nature,ability:b.ability,iv:b.iv,moves:b.moves||[],item:b.item||'',lock:auto&&!!b.lock}));
   if(opts.extra)box.push(opts.extra);
-  return{goal:pr.goal,metroPlay:+pr.metroPlay,metronome:!!pr.metronome,avoid:pr.avoid||[],ditto:auto&&!!pr.ditto,catchIn:regNow()?speciesIn(regNow()):null,box,fixed,fill:auto,cache:Object.assign({},engCache)};
+  return{goal:pr.goal,metroPlay:+pr.metroPlay,metronome:!!pr.metronome,avoid:pr.avoid||[],ditto:auto&&!!pr.ditto,catchIn:(l=>l&&l.filter(n=>!isTick(n)))(regNow()||Object.keys(S.caught||{}).length?speciesIn(regNow()):null),box,fixed,fill:auto,cache:Object.assign({},engCache)};
 }
 
 // ----- status line -----
@@ -278,7 +278,7 @@ function spotsFor(species,max,reg){
   return pick.slice(0,max).sort(pick.by)}
 // Pokémon whose line can be caught in a region (for the optimizer)
 const REG_MEM={};
-const speciesIn=reg=>REG_MEM[reg]||(REG_MEM[reg]=[...DX.values()].filter(d=>spotsFor(d.name,1,reg).length).map(d=>d.name));
+const speciesIn=reg=>REG_MEM[reg]||(REG_MEM[reg]=[...DX.values()].filter(d=>!reg||spotsFor(d.name,1,reg).length).map(d=>d.name));
 const rateTxt=r=>r==='special'?'appears at random':r;
 function spotTxt(r,withName,hideReg){const[reg,loc,m,lo,hi,rt,seas,times,h]=r.x;
   return`${withName?`<b>${esc(r.n)}</b>: `:''}${esc(loc)}${hideReg?'':`, ${esc(reg)}`} · ${esc(m)}${h?` (horde of ${h})`:''} · Lv ${lo===hi?lo:`${lo}–${hi}`} · ${esc(rateTxt(rt))}${seas?` · ${esc(seas)} only`:''}${times?` · ${esc(times)}`:''}`}
@@ -286,6 +286,9 @@ function whereHtml(species,reg){const L=spotsFor(species,3,reg);
   return L.length?`<div class="where"><span class="wt">Where to catch${reg?` in ${reg}`:''}</span><ul>${L.map(r=>`<li>${spotTxt(r,true,!!reg)}</li>`).join('')}</ul></div>`:'<p class="note">No wild spot on the PokeMMO Wiki: it comes from a fossil, a gift, an egg or a trade.</p>'}
 // the form that is easiest to find there ('' when you catch the Pokémon itself)
 function catchAs(species,reg){const s=spotsFor(species,1,reg)[0],n=s?s.n:evoLine(species)[0];return n===species||species.startsWith(n+'-')?'':n}
+// ticks: S.caught = {id:1}, one per listed Pokémon, the same in every region. Pokémon in the box count without a tick.
+const isTick=n=>!!(S.caught&&S.caught[idn(n)]);
+const tickBox=(n,own)=>`<label class="ctick"${own?' title="In My Pokémon"':''}><input type="checkbox" data-tick="${esc(n)}"${own||isTick(n)?' checked':''}${own?' disabled':''}><span>Caught</span><span class="sr"> ${esc(n)}</span></label>`;
 function catchBody(c,i,reg){
   const up=c.gain>.001,rep=c.owned?'You already have this one.':up?(c.replaces?`Would replace ${esc(c.replaces)} on your team.`:'Fills an empty slot on your team.'):'Would not raise your team rating right now.';
   return`<span>${rep}</span>
@@ -293,37 +296,47 @@ function catchBody(c,i,reg){
 <span class="note">${c.tuned?'Set to fit your team. ':''}Rated ${rate(c.solo)} on its own with IVs of 20${c.good&&c.good.length?`. Beats ${c.good.slice(0,3).map(esc).join(', ')}`:''}.</span><button type="button" class="ghost" data-try="${i}">Try it on my team</button>`}
 function catchCard({c,i},reg){
   const d=sp(c.species),b=catchAs(c.species,reg);
-  return`<div class="panel sug"><div class="bxh"><div><b>${esc(c.species)}</b>${b?`<span class="note"> catch ${esc(b)} and evolve it</span>`:''}</div><span class="gain" title="Team rating gain">+${(c.gain*100).toFixed(1)}</span></div><span class="chips">${d?d.types.map(chip).join(''):''}</span>${catchBody(c,i,reg)}</div>`;
+  return`<div class="panel sug"><div class="bxh"><div><b>${esc(c.species)}</b>${b?`<span class="note"> catch ${esc(b)} and evolve it</span>`:''}</div><span class="gain" title="Team rating gain">+${(c.gain*100).toFixed(1)}</span></div><span class="chips">${d?d.types.map(chip).join(''):''}</span>${catchBody(c,i,reg)}${tickBox(c.species)}</div>`;
 }
 // one line per Pokémon; the details fill in when it is opened
 const openRows=new Set();
 function catchRow({c,i},reg){const b=catchAs(c.species,reg),s=spotsFor(c.species,1,reg)[0],d=sp(c.species),open=openRows.has(c.species);
-  return`<details class="crow" data-row="${i}"${open?' open':''}><summary><span class="cn"><b>${esc(c.species)}</b>${b?` <span class="note">catch ${esc(b)}</span>`:''}</span><span class="chips">${d?d.types.map(chip).join(''):''}</span><span class="cs">${s?spotTxt(s,false,!!reg):'No wild spot'}</span><span class="cr">${c.gain>.001?`<span class="gain">+${(c.gain*100).toFixed(1)}</span> `:''}<span title="Rating on its own">${rate(c.solo)}</span></span></summary><div class="cb">${open?catchBody(c,i,reg):''}</div></details>`}
+  return`<div class="cline">${tickBox(c.species,c.owned)}<details class="crow" data-row="${i}"${open?' open':''}><summary><span class="cn"><b>${esc(c.species)}</b>${b?` <span class="note">catch ${esc(b)}</span>`:''}</span><span class="chips">${d?d.types.map(chip).join(''):''}</span><span class="cs">${s?spotTxt(s,false,!!reg):'No wild spot'}</span><span class="cr">${c.gain>.001?`<span class="gain">+${(c.gain*100).toFixed(1)}</span> `:''}<span title="Rating on its own">${rate(c.solo)}</span></span></summary><div class="cb">${open?catchBody(c,i,reg):''}</div></details></div>`}
 document.addEventListener('toggle',e=>{const el=e.target;if(!el.dataset||el.dataset.row==null)return;const c=S.eng&&S.eng.catch&&S.eng.catch[+el.dataset.row];if(!c)return;
   el.open?openRows.add(c.species):openRows.delete(c.species);const b=el.querySelector('.cb');if(el.open&&!b.innerHTML)b.innerHTML=catchBody(c,+el.dataset.row,regNow())},true);
 // what the lists show for a region: the best for the team, the rest, the ones you have, and any the simulator can't rate
 function catchView(reg){
   const all=(S.eng&&S.eng.catch||[]).map((c,i)=>({c,i})),L=reg?all.filter(x=>spotsFor(x.c.species,1,reg).length):all;
-  const fresh=L.filter(x=>!x.c.owned),top=fresh.filter(x=>x.c.gain>.001).slice(0,12),ts=new Set(top);
+  const got=x=>x.c.owned||isTick(x.c.species),fresh=L.filter(x=>!got(x)),top=fresh.filter(x=>x.c.gain>.001).slice(0,12),ts=new Set(top);
   const known=new Set(all.map(x=>evoLine(x.c.species)[0])),mine=new Set(S.box.map(b=>(evoLine(b.species)[0])));
   const other=all.length<13?[]:[...new Set([...DX.values()].filter(d=>LOCS_[idn(d.name)]&&spotsFor(d.name,1,reg).length).map(d=>evoLine(d.name)[0]))].filter(n=>!known.has(n));
-  return{top,rest:fresh.filter(x=>!ts.has(x)),own:L.filter(x=>x.c.owned),plain:other.filter(n=>!mine.has(n)),plainOwn:other.filter(n=>mine.has(n))}}
-const plainRow=(n,reg)=>{const s=spotsFor(n,1,reg)[0],d=sp(n);return`<div class="crow plain"><span class="cn"><b>${esc(n)}</b></span><span class="chips">${d?d.types.map(chip).join(''):''}</span><span class="cs">${s?spotTxt(s,false,!!reg):''}</span><span class="cr note">Not rated</span></div>`};
+  return{top,rest:fresh.filter(x=>!ts.has(x)),own:[...L.filter(x=>!x.c.owned&&got(x)),...L.filter(x=>x.c.owned)],plain:other.filter(n=>!mine.has(n)&&!isTick(n)),
+    plainOwn:other.filter(n=>mine.has(n)||isTick(n)).map(n=>({n,own:mine.has(n)}))}}
+const plainRow=(n,reg,own)=>{const s=spotsFor(n,1,reg)[0],d=sp(n);return`<div class="cline">${tickBox(n,own)}<div class="crow plain"><span class="cn"><b>${esc(n)}</b></span><span class="chips">${d?d.types.map(chip).join(''):''}</span><span class="cs">${s?spotTxt(s,false,!!reg):''}</span><span class="cr note">Not rated</span></div></div>`};
 let catchAll=false;
 function drawCatch(){
   const reg=regNow(),V=catchView(reg),n=V.top.length+V.rest.length+V.plain.length,nOwn=V.own.length+V.plainOwn.length,has=S.eng&&S.eng.catch&&S.eng.catch.length;
   const sub=!S.box.length?'Add your Pokémon first: suggestions depend on what you already have.':!has?(engBusy?'Working it out…':'Nothing to show yet.'):
     `${n} Pokémon you don't have yet${reg?` that you can get in ${reg}`:''}, most useful for your team first. They are listed as final evolutions (so Eevee counts once for each), with the moves a wild one can learn without breeding and IVs of 20. Catch spots are from the PokeMMO Wiki.${reg?' Fossils, gifts and eggs have no region there, so they are only under All regions.':''}`;
+  const ticked=V.own.some(x=>!x.c.owned)||V.plainOwn.some(x=>!x.own);
   const cap=reg||catchAll?1e9:40,rest=V.rest.slice(0,cap),hid=V.rest.length-rest.length;
-  const h=!has||!S.box.length?'':`${V.top.length?`<h3>Best for your team</h3><div class="sugs">${V.top.map(x=>catchCard(x,reg)).join('')}</div>`:`<p class="note">Nothing ${reg?`in ${reg}`:'here'} would raise your team rating right now.</p>`}
+  const h=!has||!S.box.length?'':`<div class="cprog"><p><b>${nOwn} of ${n+nOwn}</b> caught${reg?` in ${reg}`:''}${n?'':'. You have them all!'}</p><div class="prog"><i style="width:${n+nOwn?nOwn/(n+nOwn)*100:0}%"></i></div></div>${V.top.length?`<h3>Best for your team</h3><div class="sugs">${V.top.map(x=>catchCard(x,reg)).join('')}</div>`:`<p class="note">Nothing ${reg?`in ${reg}`:'here'} would raise your team rating right now.</p>`}
 ${rest.length||V.plain.length?`<h3>${V.top.length?'Everything else':'Everything'} you can catch${reg?` in ${reg}`:''}</h3><p class="note">The last number is how good it is on its own, out of 100. A green number is how much it would add to your team rating. Open one for its set and more catch spots.</p><div class="crows">${rest.map(x=>catchRow(x,reg)).join('')}${hid?'':V.plain.map(n=>plainRow(n,reg)).join('')}</div>${hid?`<button type="button" class="ghost" data-catchall>Show ${hid} more</button>`:''}`:''}
-${nOwn?`<h3>You already have</h3><div class="crows">${V.own.map(x=>catchRow(x,reg)).join('')}${V.plainOwn.map(n=>plainRow(n,reg)).join('')}</div>`:''}`;
+${nOwn?`<h3>Caught</h3>${ticked?'<p class="note">Ticked one you want to use? Add it in <a href="#box">My Pokémon</a> with its nature and IVs, so it can be picked for your team.</p>':''}<div class="crows">${V.own.map(x=>catchRow(x,reg)).join('')}${V.plainOwn.map(x=>plainRow(x.n,reg,x.own)).join('')}</div>`:''}`;
   ['catchTList','catchB'].forEach(id=>{const el=$(id);if(!el||el._h===h)return;el._h=h;el.innerHTML=h});
   ['catchSubT','catchSubB'].forEach(id=>{const el=$(id);if(el)el.textContent=sub});
-  document.querySelectorAll('.regbar button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.reg===reg));
+  document.querySelectorAll('.regbar button').forEach(b=>{const q=b.dataset.reg,v=q===reg?V:catchView(q),d=v.own.length+v.plainOwn.length,t=d+v.top.length+v.rest.length+v.plain.length;
+    b.setAttribute('aria-pressed',q===reg);b.innerHTML=`${q||'All regions'}${has&&S.box.length?` <span class="rc">${d}/${t}</span>`:''}`});
 }
 document.querySelectorAll('.regbar').forEach(el=>{el.innerHTML=['',...REGIONS].map(r=>`<button type="button" data-reg="${r}">${r||'All regions'}</button>`).join('')});
-document.addEventListener('click',e=>{const t=e.target;if(!t.dataset)return;
+document.addEventListener('change',e=>{const n=e.target.dataset&&e.target.dataset.tick;if(n==null)return;
+  // where to put the focus once the ticked Pokémon has moved to the Caught list
+  const host=e.target.closest('#catchTList,#catchB'),all=host?[...host.querySelectorAll('[data-tick]:not(:disabled)')]:[],k=all.indexOf(e.target),next=[...all.slice(k+1),...all.slice(0,k).reverse()][0],nn=next&&next.dataset.tick;
+  S.caught=S.caught||{};e.target.checked?S.caught[idn(n)]=1:delete S.caught[idn(n)];
+  save();drawCatch();drawStatus();
+  if(host&&nn){const el=[...host.querySelectorAll('[data-tick]')].find(x=>x.dataset.tick===nn);if(el)el.focus({preventScroll:true})}
+  schedule(2500)});
+document.addEventListener('click',e=>{const t=e.target.closest&&(e.target.closest('.regbar button')||e.target);if(!t||!t.dataset)return;
   if(t.dataset.catchall!=null){catchAll=true;drawCatch();return}
   if(t.dataset.reg==null||t.dataset.reg===regNow())return;
   S.prefs.region=t.dataset.reg;save();drawCatch();drawStatus();schedule(150)});
