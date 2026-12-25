@@ -115,7 +115,7 @@ Gliscor|Jolly|Hyper Cutter|Choice Band|72.248.0.0.0.184|Earthquake/Ice Fang/Ston
 Golbat|Careful|Inner Focus|Eviolite|248.0.248.0.0.0|Super Fang/Air Slash/Toxic/Roost|414;
 Golduck|Modest|Cloud Nine|Choice Specs|248.0.248.0.8.0|Hydro Pump/Focus Blast/Ice Beam/Signal Beam|511;
 Golem|Naughty|Sturdy|Choice Band|8.248.0.0.0.248|Metronome/Superpower/Earthquake/Stone Edge|356;
-Golurk|Jolly|Iron Fist|Choice Scarf|8.248.0.0.0.248|Earthquake/Fire Punch/Hammer Arm/Ice Punch|454;
+Golurk|Jolly|Iron Fist|Choice Scarf|8.248.0.0.0.248|Earthquake/Ice Punch/Hammer Arm/Fire Punch|454;
 Gorebyss|Bold|Swift Swim|Sitrus Berry|248.0.128.0.128.0|Hydro Pump/Ice Beam/Shell Smash/Psychic|455;
 Gothitelle|Modest|Frisk|Choice Specs|248.0.0.128.0.128|Psychic/Grass Knot/Thunderbolt/Signal Beam|487;
 Granbull|Adamant|Intimidate|Choice Band|248.0.8.0.0.248|Metronome/Stone Edge/Frustration/Earthquake|405;

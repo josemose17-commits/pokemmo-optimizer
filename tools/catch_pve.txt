@@ -115,7 +115,7 @@ Gliscor|Adamant|Hyper Cutter|Choice Band|8.248.0.0.0.248|Earthquake/Ice Fang/Aer
 Golbat|Careful|Inner Focus|Eviolite|248.0.248.0.0.0|Super Fang/Air Slash/Toxic/Roost|434;
 Golduck|Modest|Cloud Nine|Choice Specs|248.0.248.0.8.0|Hydro Pump/Focus Blast/Ice Beam/Signal Beam|545;
 Golem|Adamant|Sturdy|Soft Sand|248.0.8.0.0.248|Metronome/Stone Edge/Earthquake/Counter|401;
-Golurk|Jolly|Iron Fist|Choice Scarf|8.248.0.0.0.248|Earthquake/Fire Punch/Hammer Arm/Ice Punch|482;
+Golurk|Adamant|Iron Fist|Focus Sash|248.128.0.0.0.128|Earthquake/Ice Punch/Drain Punch/Fire Punch|505;
 Gorebyss|Modest|Swift Swim|Focus Sash|248.0.16.0.0.240|Scald/Shell Smash/Ice Beam/Psychic|474;
 Gothitelle|Modest|Frisk|Choice Specs|248.0.0.128.0.128|Psychic/Grass Knot/Thunderbolt/Signal Beam|526;
 Granbull|Adamant|Intimidate|Choice Band|248.8.0.0.248.0|Metronome/Superpower/Frustration/Stone Edge|433;
@@ -222,7 +222,7 @@ Raticate|Adamant|Guts|Focus Sash|8.248.0.0.0.248|Counter/Frustration/Sucker Punc
 Relicanth|Adamant|Swift Swim|Choice Band|248.128.0.0.0.128|Stone Edge/Waterfall/Earthquake/Zen Headbutt|458;
 Reuniclus|Modest|Magic Guard|Sitrus Berry|248.0.128.0.128.0|Psychic/Grass Knot/Thunder Wave/Calm Mind|515;
 Rhydon|Careful|Lightning Rod|Eviolite|248.0.8.0.248.0|Earthquake/Counter/Stone Edge/Superpower|510;
-Rhyperior|Impish|Solid Rock|Focus Sash|248.0.8.0.0.248|Earthquake/Stone Edge/Counter/Megahorn|574;
+Rhyperior|Impish|Solid Rock|Focus Sash|248.0.8.0.0.248|Earthquake/Counter/Megahorn/Stone Edge|574;
 Roserade|Modest|Natural Cure|Choice Scarf|24.0.0.248.0.232|Petal Dance/Sludge Bomb/Poison Jab/Grass Knot|512;
 Rotom|Modest|Levitate|Choice Specs|248.0.128.0.128.0|Thunderbolt/Signal Beam/Dark Pulse/Hidden Power|474;
 Rotom-Fan|Bold|Levitate|Choice Specs|248.0.0.248.8.0|Thunderbolt/Air Slash/Dark Pulse/Signal Beam|609;
@@ -285,7 +285,7 @@ Torterra|Jolly|Overgrow|Choice Scarf|0.248.0.0.8.248|Earthquake/Bullet Seed/Supe
 Toxicroak|Jolly|Dry Skin|Focus Sash|8.248.0.0.0.248|Drain Punch/Sucker Punch/Swords Dance/Substitute|503;
 Tropius|Mild|Chlorophyll|Focus Sash|0.128.0.128.0.248|Leaf Storm/Earthquake/Air Slash/Growth|386;
 Typhlosion|Mild|Blaze|Power Herb|248.0.8.0.0.248|Overheat/Earthquake/Solar Beam/Substitute|539;
-Tyranitar|Adamant|Sand Stream|Focus Sash|248.128.0.0.0.128|Foul Play/Superpower/Stone Edge/Avalanche|571;
+Tyranitar|Careful|Sand Stream|Choice Band|248.128.0.0.0.128|Foul Play/Superpower/Stone Edge/Earthquake|581;
 Umbreon|Adamant|Synchronize|Choice Band|248.248.0.0.8.0|Sucker Punch/Dig/Hidden Power/Dream Eater|561;
 Unfezant|Adamant|Super Luck|Choice Band|248.0.128.0.128.0|Frustration/Aerial Ace/U-turn/Heat Wave|486;
 Ursaring|Adamant|Guts|Choice Scarf|40.248.0.0.0.216|Metronome/Superpower/Thrash/Ice Punch|395;

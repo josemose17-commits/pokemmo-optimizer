@@ -2,7 +2,7 @@
 // A Gen 5 one-on-one simulator used to score sets: every candidate build is played against
 // the pool of fully evolved Pokémon (plus common Eviolite users) with expected-value damage.
 // Plain math on the data, no page access.
-const VER=4;
+const VER=5;
 const stM=n=>n>=0?(2+n)/2:2/(2-n);
 const CRIT=[1/16,1/8,1/4,1/3,1/2];
 const LVF=lv=>Math.floor(2*lv/5)+2;
@@ -620,13 +620,18 @@ function sampleIdx(O,n){const key=O.length+'|'+n+'|'+O[0].lv;if(SAMPLE[key])retu
 const groupOf=k=>k.prio>0?'prio':k.dr?'drain':k.rc?'recoil':k.drop?'drop':k.pivot?'pivot':k.cond?'c:'+k.cond:k.v&&k.v!=='ret'?'v:'+k.v:k.hb?'boost':k.td?'tdrop':k.ss&&k.ss[1]>=30?'ss':k.boom?'boom':k.fl>=.3?'flinch':'plain';
 const NOPE=new Set(['Captivate','Attract','Charm','Feather Dance','Tickle','Leer','Tail Whip','Growl','Sand Attack','Smokescreen','Flash','Kinesis','Sweet Scent','Odor Sleuth','Foresight','Miracle Eye','Defense Curl','Harden','Withdraw','Sharpen','Meditate','Focus Energy','Lock-On','Mind Reader','Telekinesis','Magnet Rise']);
 const STATUS_BEST={tox:['Toxic'],psn:['Poison Powder','Poison Gas','Poison Powder'],brn:['Will-O-Wisp'],par:['Thunder Wave','Glare','Stun Spore'],slp:['Spore','Sleep Powder','Lovely Kiss','Hypnosis','Dark Void','Sing','Grass Whistle','Yawn']};
+// PokeMMO has no Fairy type: "Fairy moves" are the ones that are Fairy in newer games (Normal here)
+const FAIRY_NOW=new Set(['Charm','Sweet Kiss','Moonlight']);
+// a move of a type the player leaves out (spec.avoid: Set of type names, 'Fairy' included)
+const avoidHit=(avoid,k,c)=>avoid.has(moveType(k,c))||avoid.has('Fairy')&&FAIRY_NOW.has(k.n);
 function moveCands(spec,c,goal){
   const d=spec.d,out=[],atk=[];const known=spec.known||new Set();
   for(const[n,src]of d.src){
     if(!spec.egg&&(src==='E'||src==='O')&&!known.has(n))continue;
     const mv=MV.get(idn(n));if(!mv)continue;const k=kindOf(mv);
+    if(spec.avoid&&avoidHit(spec.avoid,k,c))continue;
     if(k.kind==='none'||k.kind==='transform'||k.kind==='metronome'||(k.kind==='util'||k.kind==='phaze')&&(goal==='pve'||!UTIL[n])||NOPE.has(n))continue;
-    if(k.kind==='sleeptalk'&&!d.learn.has('Rest'))continue;
+    if(k.kind==='sleeptalk'&&(!d.learn.has('Rest')||spec.avoid&&avoidHit(spec.avoid,kindOf(MV.get('rest')),c)))continue;
     if(k.kind==='drop'&&!Object.values(k.tdrop).some(v=>v<=-2))continue;
     if(k.kind==='weather'&&!(WEATHER_AB[c.ab]||c.ab==='Swift Swim'&&k.w===1||c.ab==='Chlorophyll'&&k.w===2||c.ab==='Sand Rush'&&k.w===3||c.ab==='Rain Dish'&&k.w===1||c.ab==='Dry Skin'&&k.w===1||c.ab==='Ice Body'&&k.w===4||c.ab==='Solar Power'&&k.w===2||[...d.learn].some(x=>{const m=MV.get(idn(x));return m&&m.cat!=='Status'&&(k.w===1&&m.type==='Water'||k.w===2&&m.type==='Fire'||k.w===2&&m.name==='Solar Beam'||k.w===1&&(m.name==='Thunder'||m.name==='Hurricane'))})))continue;
     if(k.kind==='tr'&&d.base.spe>65)continue;
@@ -668,9 +673,10 @@ function optimize(spec,ctx){
   const chips={};const chipFor=(sr,sp)=>chips[+sr+2*sp]||(chips[+sr+2*sp]=hazardChip(O,sr,sp));
   const teamSR=!!(ctx.teamSR||oth&&oth.sr),teamSp=!!(ctx.teamSpikes||oth&&oth.spikes);
   let evals=0,I=idxS;
+  // with teammates: the same per-opponent value the team rating uses (best + half the second best), so tuning aims at what it is judged by
   const objective=(arr,J,hasSR)=>{let tot=0,Wt=0;const n=J?J.length:O.length;
     const b1=oth&&(hasSR?oth.b1H:oth.b1),b2=oth&&(hasSR?oth.b2H:oth.b2);
-    for(let q=0;q<n;q++){const j=J?J[q]:q,s=arr[j];let v=s;if(b1){const a=b1[j],b=b2[j];v=.5*s+.5*(s>=a?(s+.5*a)/1.5:(a+.5*Math.max(b,s))/1.5)}tot+=W[j]*v;Wt+=W[j]}return tot/(Wt||1)};
+    for(let q=0;q<n;q++){const j=J?J[q]:q,s=arr[j];let v=s;if(b1){const a=b1[j],b=b2[j];v=s>=a?(s+.5*a)/1.5:(a+.5*Math.max(b,s))/1.5}tot+=W[j]*v;Wt+=W[j]}return tot/(Wt||1)};
   const CC=new Map(),SC=new Map();
   const chassis=(nat,ev,item,ab)=>{const key=nat+'|'+ST.map(s=>ev[s]).join(',')+'|'+item+'|'+ab;let c=CC.get(key);if(!c){c=combatant(d,lv,iv,ev,nat,ab,item);c.key=key;CC.set(key,c)}return c};
   const ent=(c,k)=>{const m=c._e||(c._e=new Map());let e=m.get(k.n);if(!e){e=myEntries(c,[k],O)[0];m.set(k.n,e)}return e};
@@ -706,6 +712,8 @@ function optimize(spec,ctx){
     const per={},top=[];for(const x of a){const t=moveType(x.k,c)+(x.k.kind!=='atk'?x.k.n:'');per[t]=(per[t]||0)+1;if(per[t]<=2&&top.length<(quick?10:16))top.push(x.k)}
     const b=a[0]?a[0].k:null;
     const st=cand.st.map(k=>({k,s:score(c,[...forced,...(b?[b]:[]),k]).s})).sort((x,y)=>y.s-x.s).slice(0,quick?4:7).map(x=>x.k);
+    // entry hazards pay off for the whole team, more than a two-move score shows: always try them
+    for(const k of cand.st)if(k.kind==='hazard'&&!st.includes(k))st.push(k);
     // always offer priority, pivot and fixed damage if they exist
     for(const k of cand.att)if((k.prio>0||k.kind!=='atk')&&!top.includes(k)&&top.length<(quick?9:14))top.push(k);
     return[...top,...st]};
@@ -842,5 +850,5 @@ function swapGain(team,cand,W,O,locked){const cur=teamValue(team,W,O);let best={
   team.forEach((m,i)=>{if(locked&&locked.has(m.group))return;if(m.species===cand.species)return;const t=team.slice();t[i]=cand;const v=teamValue(t,W,O);if(v-cur>best.gain)best={gain:v-cur,slot:i}});
   const same=team.findIndex(m=>m.species===cand.species);if(same>=0&&!(locked&&locked.has(team[same].group))){const t=team.slice();t[same]=cand;const v=teamValue(t,W,O);if(v-cur>best.gain)best={gain:v-cur,slot:same}}
   return best}
-const ENG={HARD_SW,CHOICE_LOCK,finalsOf,evoOptions,evolveAb,bulkyNFE,swapGain,optimize,teamValue,othersOf,pickTeam,hazardChip,sampleIdx,moveCands,trimEv,VER,ABS,kindOf,oppSet,combatant,incoming,myEntries,evalSet,dittoArr,rawDmg,accOf,canonItem,ITEMS,TYPE_ITEM,BOOST,SPECIES_ITEM,hiddenPower,POOL,stM,UTIL,SETUP_RANK,typeEff,moveType,metronomeArr,weightOf};
+const ENG={FAIRY_NOW,HARD_SW,CHOICE_LOCK,finalsOf,evoOptions,evolveAb,bulkyNFE,swapGain,optimize,teamValue,othersOf,pickTeam,hazardChip,sampleIdx,moveCands,trimEv,VER,ABS,kindOf,oppSet,combatant,incoming,myEntries,evalSet,dittoArr,rawDmg,accOf,canonItem,ITEMS,TYPE_ITEM,BOOST,SPECIES_ITEM,hiddenPower,POOL,stM,UTIL,SETUP_RANK,typeEff,moveType,metronomeArr,weightOf};
 

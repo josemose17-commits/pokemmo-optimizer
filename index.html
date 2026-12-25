@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PokeMMO optimizer</title>
-<meta name="claude:search" content="A PokeMMO team planner with a red header and three tabs. Team &amp; EVs fills six slots with your best team from the Pokémon you own, rated by a Gen 5 battle simulator, with locks, Metronome and Ditto options, Pokémon worth catching next, a damage calculator and EV optimizers. My Pokémon rates each saved Pokémon out of 100 and flags when a better copy is worth catching. Money planner ranks farming methods such as gym rematches, Pay Day and Pickup by profit per hour.">
+<meta name="claude:search" content="A PokeMMO team planner with a red header and three tabs. Team &amp; EVs fills six slots with your best team from the Pokémon you own, rated by a Gen 5 battle simulator, with locks, Metronome, Ditto and move-type options, Pokémon worth catching next, a damage calculator and EV optimizers. My Pokémon rates each saved Pokémon out of 100 and flags when a better copy is worth catching. Money planner ranks farming methods such as gym rematches, Pay Day and Pickup by profit per hour.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -103,7 +103,12 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);borde
 .btns{display:flex;flex-wrap:wrap;gap:6px}.btns button{padding:6px 12px}
 .bxh{display:flex;justify-content:space-between;gap:8px;align-items:start}.gr{flex:none;min-width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:18px;color:#fff;background:hsl(calc(var(--g) * 1.2) 70% 29%)}.gr.wait{background:var(--line);color:var(--mute)}
 details.more{margin-top:4px}details.more summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center;color:var(--blue)}
-details.how{margin:0 0 16px;font-size:14px;max-width:80ch}details.how summary{cursor:pointer;color:var(--blue);font-weight:500;min-height:36px;display:flex;align-items:center}details.how p{margin:6px 0}
+details.how{margin:0 0 16px;font-size:14px;max-width:80ch}
+details.avoid{margin:0 0 10px;font-size:14px;max-width:80ch}details.avoid summary{cursor:pointer;color:var(--blue);font-weight:500;min-height:44px;display:flex;align-items:center}details.avoid p{margin:6px 0}details.avoid .sm{color:var(--mute);font-size:13px}
+.tychips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.tyc{min-height:44px;padding:4px 14px;border-radius:999px;border:2px solid var(--c);background:var(--c);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer;text-shadow:0 1px 0 rgb(0 0 0/.25)}
+.tyc[aria-pressed=true]{background:transparent;color:var(--ink);text-decoration:line-through;text-decoration-thickness:2px;text-shadow:none}
+.tyc:focus-visible{outline:3px solid var(--blue);outline-offset:2px}details.how summary{cursor:pointer;color:var(--blue);font-weight:500;min-height:36px;display:flex;align-items:center}details.how p{margin:6px 0}
 nav{overflow-x:auto;max-width:100%}nav a{white-space:nowrap;flex:none}@media(max-width:600px){nav{margin-left:0}nav a{padding:10px 12px;font-size:15px}}
 .money-head{background:var(--red);color:#fff;padding-top:0!important}
 .money-head .wrap{background:var(--bg);color:var(--ink);border-radius:0 0 18px 18px;padding:4px 0 0}
@@ -132,10 +137,15 @@ nav{overflow-x:auto;max-width:100%}nav a{white-space:nowrap;flex:none}@media(max
       <label class="chk"><input type="checkbox" id="dittoOn">Always bring Ditto</label>
       <button id="buildNow" type="button">Build best team now</button>
     </div>
+    <details class="avoid"><summary id="avoidSum">Move types to leave out</summary>
+      <p>Tap a type to leave its moves out of every set the optimizer builds. Moves you set by hand are kept.</p>
+      <div class="tychips" id="avoidChips"></div>
+      <p class="sm">PokeMMO has no Fairy type, so Fairy here means Charm, Sweet Kiss and Moonlight, the moves that are Fairy in newer games.</p>
+    </details>
     <div class="status" id="engNote" role="status" aria-live="polite"></div>
     <details class="how"><summary>How the ratings work</summary>
       <p>Every set is played out turn by turn against the 320 Pokémon you're most likely to meet, at level 50: their usual moves, items, setup moves and status. A rating of 100 would mean beating all of them without taking damage. A fresh 1-on-1 counts for most of it; switching in on one of their attacks counts for the rest, so bulk and resistances matter too. Choice items lose points for locking you into one move, and Metronome is clicked as often as you set above.</p>
-      <p>For each Pokémon the optimizer tries the moves it can learn by level up, TM and tutor (plus any it already knows), every useful item, nature-fitting EV spreads and its abilities, and keeps the best. The team is the six whose strengths cover each other best, then each member's set is tuned around its teammates. Your IVs and nature are always used as they are.</p>
+      <p>For each Pokémon the optimizer tries the moves it can learn by level up, TM and tutor (plus any it already knows), minus the move types you leave out, every useful item, nature-fitting EV spreads and its abilities, and keeps the best. The team is the six whose strengths cover each other best, then each member's set is tuned for the team: one may give up some of its own rating to cover what the other five lose to, or to set Stealth Rock for everyone. Your IVs and nature are always used as they are.</p>
     </details>
     <div class="team" id="team" aria-label="Team slots"></div>
     <p class="note" id="sampleNote">Pick a slot to see why it was chosen or to change it. Changing a Pokémon locks it as you set it; the lock button keeps a Pokémon on the team. Everything is saved in this browser.</p>
@@ -439,7 +449,8 @@ try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){S=null}
 const hot=window.claude?.hot?.data;
 if(hot&&hot.team)S=hot;
 if(!S||!Array.isArray(S.team))S={team:SAMPLE(),sel:0,tool:{dcT:'Tyranitar',dcHp:252,dcDf:0,dcN:'1',spT:'Starmie',spE:252,spN:'1.1',spS:'1',bkA:'Excadrill',bkM:'Earthquake',bkE:252,bkN:'1.1',bkH:'1'},money:null,edited:false};
-function normS(){S.prefs=Object.assign({goal:'pvp',auto:true,metronome:true,ditto:true,metroPlay:.25},S.prefs||{});
+function normS(){S.prefs=Object.assign({goal:'pvp',auto:true,metronome:true,ditto:true,metroPlay:.25,avoid:['Psychic','Dark','Fairy']},S.prefs||{});
+if(!Array.isArray(S.prefs.avoid))S.prefs.avoid=[];
 delete S.prefs.ownedOnly;
 S.box=Array.isArray(S.box)?S.box:[];
 if(S.prefs.owned){S.prefs.owned.split(/[,\n;]/).forEach(n=>{const d=sp(n.trim());if(d&&!S.box.some(b=>b.species===d.name))S.box.push({id:'b'+Date.now().toString(36)+S.box.length,species:d.name,nature:'',ability:'',lv:50,note:'',iv:{hp:31,atk:31,def:31,spa:31,spd:31,spe:31},ev:{hp:0,atk:0,def:0,spa:0,spd:0,spe:0},item:'',moves:[]})});S.prefs.owned=''}
@@ -689,7 +700,7 @@ Slowpoke Lv33 Serious Own Tempo 24/22/8/30/23/1 | Amnesia, Surf, Rest, Slack Off
 
 
 // ---------- the optimizer: runs in a worker, or on this page if workers are blocked ----------
-const CKEY='pokemmo-opt-cache-v4';
+const CKEY='pokemmo-opt-cache-v5';try{localStorage.removeItem('pokemmo-opt-cache-v4')}catch(e){}
 let engCache={};try{engCache=JSON.parse(localStorage.getItem(CKEY)||'{}')||{}}catch(e){engCache={}}
 if(typeof SEED_CACHE!=='undefined')for(const k in SEED_CACHE)if(!engCache[k])engCache[k]=SEED_CACHE[k];
 let cacheOrder=Object.keys(engCache);
@@ -740,7 +751,7 @@ function engineInput(opts){
   S.team.forEach((m,i)=>{if(!sp(m.species))return;if(m.custom||!auto)fixed.push({species:m.species,nature:m.nature,ability:m.ability,item:m.item,ev:m.ev,iv:m.iv,moves:m.moves.filter(Boolean),slot:i,boxId:m.boxId&&boxById(m.boxId)?m.boxId:null})});
   const box=S.box.filter(b=>sp(b.species)&&!(opts.skip&&opts.skip===b.id)).map(b=>({id:b.id,species:b.species,nature:b.nature,ability:b.ability,iv:b.iv,moves:b.moves||[],item:b.item||'',lock:auto&&!!b.lock}));
   if(opts.extra)box.push(opts.extra);
-  return{goal:pr.goal,metroPlay:+pr.metroPlay,metronome:!!pr.metronome,ditto:auto&&!!pr.ditto,box,fixed,fill:auto,cache:Object.assign({},engCache)};
+  return{goal:pr.goal,metroPlay:+pr.metroPlay,metronome:!!pr.metronome,avoid:pr.avoid||[],ditto:auto&&!!pr.ditto,box,fixed,fill:auto,cache:Object.assign({},engCache)};
 }
 
 // ----- status line -----
@@ -751,7 +762,7 @@ function drawStatus(){
   let h='';
   if(engBusy){const m=lastProg||{phase:'box',done:0,total:0};
     const f=m.total?Math.min(1,m.done/m.total):0;
-    const what=m.phase==='box'?(m.total?`Rating your Pokémon with the battle simulator${m.name?`: ${esc(m.name)}`:''} (${Math.min(m.done+1,m.total)} of ${m.total})`:'Loading your ratings'):m.phase==='team'?`Fitting the team together${m.name?`: ${esc(m.name)}`:''}`:m.phase==='catch'?'Checking which Pokémon are worth catching':'Finishing';
+    const what=m.phase==='box'?(m.total?`Rating your Pokémon with the battle simulator${m.name?`: ${esc(m.name)}`:''} (${Math.min(m.done+1,m.total)} of ${m.total})`:'Loading your ratings'):m.phase==='team'?`Fitting the team together${m.name?`: ${esc(m.name)}`:''}`:m.phase==='catch'?'Checking which Pokémon are worth catching':m.phase==='catchtune'?`Fitting the best catches to your team${m.name?`: ${esc(m.name)}`:''} (${Math.min(m.done+1,m.total)} of ${m.total})`:m.phase==='catchopt'?`Finding sets without ${avoidNames(S.prefs.avoid||[])} moves for Pokémon to catch${m.name?`: ${esc(m.name)}`:''} (${Math.min(m.done+1,m.total)} of ${m.total})`:'Finishing';
     h=`<p>${what}…</p><div class="prog"><i style="width:${(m.phase==='box'?f*.8:m.phase==='team'?.8+f*.1:.92+f*.08)*100}%"></i></div>`;
   }else if(E&&E.err)h=`<p class="badt">The optimizer stopped with an error, so your team was not changed. ${esc(E.err)}</p>`;
   else if(!n)h=`<p>Add your Pokémon in <a href="#box">My Pokémon</a> and the best team fills in here by itself.</p>`;
@@ -819,7 +830,7 @@ function applyResult(R,P,opts){
   const best={};
   for(const o of R.options){const b=best[o.group];if(!b||o.solo>b.solo)best[o.group]={species:o.species,from:o.from,solo:o.solo,win:o.win,fast:o.fast,nature:o.nature,ability:o.ability,item:o.item,ev:o.ev,moves:o.moves,src:o.src,good:o.good,bad:o.bad,metro:o.metro}}
   S.eng={v:4,goal:R.goal,metroPlay:P.metroPlay,metronome:P.metronome,value:R.value,n:R.opponents,at:Date.now(),best,better:R.better,
-    catch:R.catchList.map(c=>({species:c.species,base:c.base,types:c.types,gain:c.gain,replaces:c.replaces,replacesGroup:c.replacesGroup,nature:c.nature,ability:c.ability,item:c.item,ev:c.ev,moves:c.moves,src:c.src,solo:c.solo,win:c.win,good:c.good,bad:c.bad})),
+    catch:R.catchList.map(c=>({species:c.species,base:c.base,types:c.types,gain:c.gain,replaces:c.replaces,replacesGroup:c.replacesGroup,nature:c.nature,ability:c.ability,item:c.item,ev:c.ev,moves:c.moves,src:c.src,solo:c.solo,win:c.win,good:c.good,bad:c.bad,tuned:!!c.tuned})),
     team:R.team.map(t=>t.group)};
   const auto=opts.auto??(S.prefs.auto!==false);
   if(auto&&S.box.length)placeTeam(R.team);
@@ -829,11 +840,19 @@ function applyResult(R,P,opts){
 }
 
 // ----- settings -----
+// move types to leave out of every set the optimizer builds (Fairy = the moves that are Fairy in newer games)
+const AVOID_TYPES=[...TYPES,'Fairy'],AVOID_COL=Object.assign({},TC,{Fairy:'#d0609a'});
+const avoidNames=a=>{const L=AVOID_TYPES.filter(t=>a.includes(t));return L.length<2?L.join(''):L.slice(0,-1).join(', ')+' and '+L[L.length-1]};
+function drawAvoid(){const a=S.prefs.avoid||[];
+  $('avoidChips').innerHTML=AVOID_TYPES.map(t=>`<button type="button" class="tyc" data-ty="${t}" aria-pressed="${a.includes(t)}" style="--c:${AVOID_COL[t]}">${t}</button>`).join('');
+  $('avoidSum').textContent=a.length?`Leaving out ${avoidNames(a)} moves`:'Using moves of every type'}
 function drawSetup(){const PR=S.prefs;
   $('goal').value=PR.goal;$('metroPlay').value=String(PR.metroPlay);if(!$('metroPlay').value){PR.metroPlay=.25;$('metroPlay').value='0.25'}
-  $('autoTeam').checked=PR.auto!==false;$('metroOn').checked=!!PR.metronome;$('dittoOn').checked=!!PR.ditto;$('buildNow').hidden=PR.auto!==false}
+  $('autoTeam').checked=PR.auto!==false;$('metroOn').checked=!!PR.metronome;$('dittoOn').checked=!!PR.ditto;$('buildNow').hidden=PR.auto!==false;drawAvoid()}
 drawSetup();
 const prefChanged=()=>{save();drawTeam();drawStatus();schedule(150)};
+$('avoidChips').addEventListener('click',e=>{const b=e.target.closest('.tyc');if(!b)return;const a=new Set(S.prefs.avoid||[]),t=b.dataset.ty;a.has(t)?a.delete(t):a.add(t);
+  S.prefs.avoid=AVOID_TYPES.filter(x=>a.has(x));drawAvoid();$('avoidChips').querySelector(`[data-ty="${t}"]`).focus();prefChanged()});
 $('goal').addEventListener('change',()=>{S.prefs.goal=$('goal').value;prefChanged()});
 $('metroPlay').addEventListener('change',()=>{S.prefs.metroPlay=+$('metroPlay').value;prefChanged()});
 $('metroOn').addEventListener('change',()=>{S.prefs.metronome=$('metroOn').checked;prefChanged()});
@@ -858,6 +877,8 @@ function whyHtml(m){
     h.push(`<p><b>Battle rating ${rate(r.solo)}</b>: wins ${pct(r.win)} of 1-on-1 battles against the ${S.eng&&S.eng.n||320} most used opponents at level 50 and moves first against ${pct(r.fast)} of them.</p>`);
     if(r.good&&r.good.length)h.push(`<p class="good">Beats ${r.good.map(esc).join(', ')}.</p>`);
     if(r.bad&&r.bad.length)h.push(`<p class="badt">Struggles with ${r.bad.map(esc).join(', ')}.</p>`);
+    const bb=r.tuned&&m.boxId&&S.eng&&S.eng.best&&S.eng.best[m.boxId];
+    if(r.tuned)h.push(`<p>Set for this team: it covers what your other five struggle with${bb&&bb.species===m.species&&bb.solo>r.solo+.005?`, so it rates ${rate(r.solo)} on its own against ${rate(bb.solo)} for its best solo set, but your team rating is higher with this one`:''}.</p>`);
   }else if(engBusy)h.push('<p>Rating this set…</p>');
   const known=new Set((b&&b.moves||[]).map(idn));
   const mv=m.moves.filter(Boolean);
@@ -884,7 +905,7 @@ $('optOne').addEventListener('click',async()=>{
   const b=m.boxId&&boxById(m.boxId);
   const mates=S.team.filter((x,j)=>j!==i&&sp(x.species)).map(x=>({species:x.species,nature:x.nature,ability:x.ability,item:x.item,ev:x.ev,iv:x.iv,moves:x.moves}));
   const lockNat=!!m.lockNat||!!b;
-  let r=null;try{r=await callEngine('one',{goal:S.prefs.goal,metroPlay:+S.prefs.metroPlay,metronome:!!S.prefs.metronome,member:{species:m.species,nature:m.nature,ability:m.ability,iv:m.iv,item:m.item,known:b?b.moves:[],lockNat,lockAb:lockNat&&!!m.ability},mates})}catch(e){}
+  let r=null;try{r=await callEngine('one',{goal:S.prefs.goal,metroPlay:+S.prefs.metroPlay,metronome:!!S.prefs.metronome,avoid:S.prefs.avoid||[],member:{species:m.species,nature:m.nature,ability:m.ability,iv:m.iv,item:m.item,known:b?b.moves:[],lockNat,lockAb:lockNat&&!!m.ability},mates})}catch(e){}
   $('optOne').disabled=false;$('optOne').textContent='Optimize this Pokémon';
   if(!r)return;
   snap();Object.assign(m,{nature:r.nature,ability:r.ability,item:r.item,ev:Object.assign(zero(),r.ev),moves:[...r.moves,'','','',''].slice(0,4),custom:true,res:resOf(r)});
@@ -898,7 +919,7 @@ function catchCard(c,i){
   const rep=c.replaces?`Would replace ${esc(c.replaces)} on your team.`:'Fills an empty slot on your team.';
   return`<div class="panel sug"><div class="bxh"><div><b>${esc(c.species)}</b>${base}</div><span class="gain" title="Team rating gain">+${(c.gain*100).toFixed(1)}</span></div><span class="chips">${d?d.types.map(chip).join(''):''}</span><span>${rep}</span>
 <ul><li>${esc(c.nature)} · ${esc(c.ability)} · ${esc(c.item)}</li><li>EVs ${evTxt(c.ev)}</li><li>${c.moves.map(esc).join(', ')}</li></ul>
-<span class="note">Rated ${rate(c.solo)} on its own with IVs of 20${c.good&&c.good.length?`. Beats ${c.good.slice(0,3).map(esc).join(', ')}`:''}.</span><button type="button" class="ghost" data-try="${i}">Try it on my team</button></div>`;
+<span class="note">${c.tuned?'Set to fit your team. ':''}Rated ${rate(c.solo)} on its own with IVs of 20${c.good&&c.good.length?`. Beats ${c.good.slice(0,3).map(esc).join(', ')}`:''}.</span><button type="button" class="ghost" data-try="${i}">Try it on my team</button></div>`;
 }
 function drawCatch(){
   const L=S.eng&&S.eng.catch||[];

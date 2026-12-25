@@ -8,7 +8,7 @@ def rep(a,b):
     assert t.count(a)==1,(t.count(a),a[:70]); t=t.replace(a,b)
 
 # ---------- head ----------
-META='<meta name="claude:search" content="A PokeMMO team planner with a red header and three tabs. Team &amp; EVs fills six slots with your best team from the Pokémon you own, rated by a Gen 5 battle simulator, with locks, Metronome and Ditto options, Pokémon worth catching next, a damage calculator and EV optimizers. My Pokémon rates each saved Pokémon out of 100 and flags when a better copy is worth catching. Money planner ranks farming methods such as gym rematches, Pay Day and Pickup by profit per hour.">'
+META='<meta name="claude:search" content="A PokeMMO team planner with a red header and three tabs. Team &amp; EVs fills six slots with your best team from the Pokémon you own, rated by a Gen 5 battle simulator, with locks, Metronome, Ditto and move-type options, Pokémon worth catching next, a damage calculator and EV optimizers. My Pokémon rates each saved Pokémon out of 100 and flags when a better copy is worth catching. Money planner ranks farming methods such as gym rematches, Pay Day and Pickup by profit per hour.">'
 t,n=re.subn(r'<meta name="claude:search" content="[^"]*">',META,t,count=1);assert n==1
 
 rep(".money-head{", """.setup{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:end;margin-bottom:8px}.setup>label{flex:0 1 230px}
@@ -34,7 +34,12 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);borde
 .btns{display:flex;flex-wrap:wrap;gap:6px}.btns button{padding:6px 12px}
 .bxh{display:flex;justify-content:space-between;gap:8px;align-items:start}.gr{flex:none;min-width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:18px;color:#fff;background:hsl(calc(var(--g) * 1.2) 70% 29%)}.gr.wait{background:var(--line);color:var(--mute)}
 details.more{margin-top:4px}details.more summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center;color:var(--blue)}
-details.how{margin:0 0 16px;font-size:14px;max-width:80ch}details.how summary{cursor:pointer;color:var(--blue);font-weight:500;min-height:36px;display:flex;align-items:center}details.how p{margin:6px 0}
+details.how{margin:0 0 16px;font-size:14px;max-width:80ch}
+details.avoid{margin:0 0 10px;font-size:14px;max-width:80ch}details.avoid summary{cursor:pointer;color:var(--blue);font-weight:500;min-height:44px;display:flex;align-items:center}details.avoid p{margin:6px 0}details.avoid .sm{color:var(--mute);font-size:13px}
+.tychips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.tyc{min-height:44px;padding:4px 14px;border-radius:999px;border:2px solid var(--c);background:var(--c);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer;text-shadow:0 1px 0 rgb(0 0 0/.25)}
+.tyc[aria-pressed=true]{background:transparent;color:var(--ink);text-decoration:line-through;text-decoration-thickness:2px;text-shadow:none}
+.tyc:focus-visible{outline:3px solid var(--blue);outline-offset:2px}details.how summary{cursor:pointer;color:var(--blue);font-weight:500;min-height:36px;display:flex;align-items:center}details.how p{margin:6px 0}
 nav{overflow-x:auto;max-width:100%}nav a{white-space:nowrap;flex:none}@media(max-width:600px){nav{margin-left:0}nav a{padding:10px 12px;font-size:15px}}
 .money-head{""")
 
@@ -50,10 +55,15 @@ rep("""    <div class="team" id="team" aria-label="Team slots"></div>""","""    
       <label class="chk"><input type="checkbox" id="dittoOn">Always bring Ditto</label>
       <button id="buildNow" type="button">Build best team now</button>
     </div>
+    <details class="avoid"><summary id="avoidSum">Move types to leave out</summary>
+      <p>Tap a type to leave its moves out of every set the optimizer builds. Moves you set by hand are kept.</p>
+      <div class="tychips" id="avoidChips"></div>
+      <p class="sm">PokeMMO has no Fairy type, so Fairy here means Charm, Sweet Kiss and Moonlight, the moves that are Fairy in newer games.</p>
+    </details>
     <div class="status" id="engNote" role="status" aria-live="polite"></div>
     <details class="how"><summary>How the ratings work</summary>
       <p>Every set is played out turn by turn against the 320 Pokémon you're most likely to meet, at level 50: their usual moves, items, setup moves and status. A rating of 100 would mean beating all of them without taking damage. A fresh 1-on-1 counts for most of it; switching in on one of their attacks counts for the rest, so bulk and resistances matter too. Choice items lose points for locking you into one move, and Metronome is clicked as often as you set above.</p>
-      <p>For each Pokémon the optimizer tries the moves it can learn by level up, TM and tutor (plus any it already knows), every useful item, nature-fitting EV spreads and its abilities, and keeps the best. The team is the six whose strengths cover each other best, then each member's set is tuned around its teammates. Your IVs and nature are always used as they are.</p>
+      <p>For each Pokémon the optimizer tries the moves it can learn by level up, TM and tutor (plus any it already knows), minus the move types you leave out, every useful item, nature-fitting EV spreads and its abilities, and keeps the best. The team is the six whose strengths cover each other best, then each member's set is tuned for the team: one may give up some of its own rating to cover what the other five lose to, or to set Stealth Rock for everyone. Your IVs and nature are always used as they are.</p>
     </details>
     <div class="team" id="team" aria-label="Team slots"></div>""")
 rep('<p class="note" id="sampleNote">Starts with a sample team. Pick a slot to change it; everything you enter is saved in this browser.</p>',
@@ -131,7 +141,8 @@ rep("const moves=[...new Set(S.team.filter(m=>sp(m.species)).flatMap(m=>m.moves.
     "const moves=[...new Set(S.team.filter(m=>sp(m.species)).flatMap(m=>m.moves.map(mvOf).filter(x=>x&&x.cat!=='Status').map(x=>/^Hidden Power/.test(x.name)?'Normal':x.type)))];")
 
 # ---------- state ----------
-rep("const hist=[];","""function normS(){S.prefs=Object.assign({goal:'pvp',auto:true,metronome:true,ditto:true,metroPlay:.25},S.prefs||{});
+rep("const hist=[];","""function normS(){S.prefs=Object.assign({goal:'pvp',auto:true,metronome:true,ditto:true,metroPlay:.25,avoid:['Psychic','Dark','Fairy']},S.prefs||{});
+if(!Array.isArray(S.prefs.avoid))S.prefs.avoid=[];
 delete S.prefs.ownedOnly;
 S.box=Array.isArray(S.box)?S.box:[];
 if(S.prefs.owned){S.prefs.owned.split(/[,\\n;]/).forEach(n=>{const d=sp(n.trim());if(d&&!S.box.some(b=>b.species===d.name))S.box.push({id:'b'+Date.now().toString(36)+S.box.length,species:d.name,nature:'',ability:'',lv:50,note:'',iv:{hp:31,atk:31,def:31,spa:31,spd:31,spe:31},ev:{hp:0,atk:0,def:0,spa:0,spd:0,spe:0},item:'',moves:[]})});S.prefs.owned=''}
