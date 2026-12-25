@@ -1,7 +1,7 @@
 <section id="boxView" class="band" hidden>
   <div class="wrap">
     <h2>My Pokémon</h2>
-    <p class="sub">Save the Pokémon you actually have. Each gets a grade out of 100 for the best role of its final evolution. Check a new catch before you keep it, and build your best team from what you own. Saved in this browser.</p>
+    <p class="sub">Save the Pokémon you actually have. A battle simulator rates each one out of 100 as its best evolution with its best moveset, and the Team tab builds your best team from them. Lock any you always want on the team, and check a new catch before you keep it. Saved in this browser.</p>
     <div class="grid2">
       <div class="panel">
         <h3 id="bxTitle">Add a Pokémon or check a catch</h3>
@@ -47,11 +47,13 @@
     </div>
     <div class="row" style="margin-top:24px">
       <label style="flex:1 1 220px">Search my Pokémon<input id="bxQ" type="search" autocomplete="off"></label>
-      <label style="flex:0 1 180px">Sort<select id="bxSort"><option value="grade">Best grade first</option><option value="new">Newest first</option><option value="name">Name</option></select></label>
-      <button id="bestTeam2" type="button">Build my best team</button>
-    </div>
+      <label style="flex:0 1 180px">Sort<select id="bxSort"><option value="grade">Best rating first</option><option value="new">Newest first</option><option value="name">Name</option></select></label>
+          </div>
     <p class="note" id="bxCount"></p>
     <div class="boxlist" id="bxList"></div>
+    <h2 style="margin-top:36px">Worth catching next</h2>
+    <p class="sub" id="catchSubB"></p>
+    <div class="sugs" id="catchB"></div>
   </div>
 </section>
 <datalist id="bxAbList"></datalist>

@@ -1,13 +1,31 @@
 # PokeMMO optimizer
 
-A single-page planner for PokeMMO, with two tabs:
+A single-page planner for PokeMMO with three tabs.
 
-- **My Pokémon**: save the Pokémon you own with nature, ability, level, IVs, EVs, item and moves, one at a time or by pasting a list (`Crash Out (Primeape) Lv50 Gentle Anger Point 17/17/18/18/1/11 EVs 17/252/15/17/7/202 @ Black Belt | Strength, Fire Punch`). Each gets a grade out of 100 for the best role of its final evolution. *Is it an upgrade?* grades a new catch against the ones you own from the same evolution line and says whether it would make your best team. *Build my best team* picks six, judging unevolved ones as their final form, and keeps each one's real nature and IVs.
-- **Optimize**: set your goal (PvP singles or PvE gyms and Elite Four) and the Pokémon you own. *Optimize this Pokémon* picks a role from its stats and your IVs, then sets nature, EVs, item, ability and the four best moves it can learn, scored against every fully evolved Pokémon. *Optimize whole team* does all six and weights each member's moves toward Pokémon the rest of the team handles badly. *Teammates that fit* ranks Pokémon (only ones you own, if you tick the box) by how well they cover your team's weak spots.
-- **Team & EVs**: six team slots with natures, abilities, items, IVs, EVs and moves; a Gen 5 damage calc; a speed optimizer (fewest Speed EVs to outspeed a target); a bulk optimizer (fewest HP + Def/SpD EVs to survive a given hit); and a team type check showing weaknesses and move coverage.
-- **Money planner**: ranks money methods (gym rematches, Elite Four runs, Pay Day hordes, Pickup, berry farming, GTL flipping, or your own) by profit per hour. Every figure is editable; the starting numbers are samples, so replace them with your own.
+## Team & EVs
+
+- **Auto-picked team.** The six slots fill with the best team that can be built from the Pokémon you own. Each member gets its best nature-compatible EV spread, item, ability and four moves, then the set is tuned around its teammates. Your own nature and IVs are always used as they are.
+- **Locks.** The padlock on a slot keeps that Pokémon on the team while the rest is re-picked around it. Changing anything on a slot by hand also locks it as *your set*; *Let the optimizer set it* gives it back.
+- **Why panel.** For the selected slot: its battle rating, what it beats and struggles with, where each move comes from (level up, TM, move tutor, already known), the EVs to train compared with what it has now, and the item to give it.
+- **Worth catching next.** Pokémon that would raise your team rating the most, the Pokémon each one would replace, and its best set using the moves a wild one can learn without breeding. *Try it on my team* puts one in a slot to compare.
+- **Settings.** Goal (PvP singles at level 50, or PvE gyms and Elite Four), *Give Metronome to all that can learn it* plus how often you click it, and *Always bring Ditto*.
+- Also: a Gen 5 damage calc, a speed optimizer (fewest Speed EVs to outspeed a target), a bulk optimizer (fewest HP + Def/SpD EVs to survive a hit) and a team type check.
+
+## My Pokémon
+
+Save the Pokémon you own, one at a time or by pasting a list (`Crash Out (Primeape) Lv50 Gentle Anger Point 17/17/18/18/1/11 EVs 17/252/15/17/7/202 @ Black Belt | Strength, Fire Punch`). Each gets a rating out of 100 for its best set (as its final evolution if it can still evolve) and its key IVs are marked. *Catch a better one* means a wild one with a better nature and IVs around 20 would rate clearly higher. *Lock on team* keeps it on the team. *Is it an upgrade?* rates a new catch against the ones you own and says whether it would make your best team.
+
+## Money planner
+
+Ranks money methods (gym rematches, Elite Four runs, Pay Day hordes, Pickup, berry farming, GTL flipping, or your own) by profit per hour. Every figure is editable; the starting numbers are samples, so replace them with your own.
 
 Everything you enter is saved in your browser's local storage.
+
+## How the ratings work
+
+Every set is played out turn by turn against the 320 Pokémon you're most likely to meet at level 50, with their usual moves, items, setup moves and status. Most of the rating comes from fresh 1-on-1s. The rest comes from switching in on one of their attacks, so bulk and resistances count. Choice items lose points for locking into one move. Metronome is clicked as often as you set. Speed ties, Sturdy and Focus Sash, Intimidate, weather, Truant and Imposter are modelled. The team rating rewards six that cover each other's losses and counts each support role (Rapid Spin, Heal Bell, pivoting with U-turn, phazing, Wish, Trick and similar) once, and a teammate's Stealth Rock is counted when it is on the team.
+
+The battle simulator runs in a Web Worker so the page stays responsive. Results are cached in your browser, so only Pokémon you add or change need new work.
 
 ## Use it
 
@@ -15,11 +33,20 @@ Open `index.html` in a browser, or use the GitHub Pages site for this repository
 
 ## Data
 
-Base stats, moves and the type chart are Gen 5 (no Fairy type), compiled from Pokémon Showdown's public data. PokeMMO makes its own balance changes to some Pokémon and moves, so check close calls in game. The damage formula uses simplified rounding and can be off by a point.
+Base stats, moves, learnsets and the type chart are Gen 5 (no Fairy type), compiled from Pokémon Showdown's public data. PokeMMO makes its own balance changes to some Pokémon and moves, and its tutors and TMs differ from the original games, so check move availability in game. The damage formula uses simplified rounding and can be off by a point.
 
-## Rebuilding the data
+## Rebuilding
 
-`tools/build-data.js` turns Showdown's `pokedex.json`, `moves.json`, `learnsets.json` and the Gen 8 → Gen 5 `pokedex.ts` / `moves.ts` override chain into `data.js` (stats, abilities, Gen 1–5 learnsets, damaging moves). The page loads `data.js` beside `index.html`. `tools/template.html`, `tools/opt.js`, `tools/box.js`, `tools/box.html` and `tools/patch.py` are the sources `index.html` is assembled from.
+The page is `index.html`, `data.js`, `engine.js` and `worker.js`. The sources are in `tools/`:
+
+```bash
+node tools/build-data.js <showdown-data-dir> tools/gen5.js   # Gen 5 stats, moves, learnsets with sources
+python3 tools/mkengine.py                                     # engine.js from base.js, dex.js, sim.js, pipeline.js
+node tools/precompute.js pvp tools/catch_pvp.txt              # best wild-catch sets (also pve, and "nometro" variants)
+node tools/mkseed.js                                          # cached results for the sample box
+python3 tools/mkdata.py data.js                               # data.js: gen5.js + catch sets + cache
+python3 tools/patch.py index.html                             # index.html from template.html, ui.js, box.js, box.html
+```
 
 ## Previous project
 

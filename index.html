@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PokeMMO optimizer</title>
-<meta name="claude:search" content="A PokeMMO planning tool with three tabs: a graded list of the Pokémon you own with natures and IVs plus a check for whether a new catch is an upgrade, a six-slot team builder that optimizes each build and picks your best team with EV and IV spreads, a Gen 5 damage calculator, speed and bulk EV optimizers and team type coverage and teammate suggestions; and a money planner that ranks farming methods such as gym rematches, Pay Day, Pickup, berries and GTL flipping by profit per hour. Red header band with type-coloured chips and stat bars. Similar to a Showdown damage calc or a team builder spreadsheet.">
+<meta name="claude:search" content="A PokeMMO team planner with a red header and three tabs. Team &amp; EVs fills six slots with your best team from the Pokémon you own, rated by a Gen 5 battle simulator, with locks, Metronome and Ditto options, Pokémon worth catching next, a damage calculator and EV optimizers. My Pokémon rates each saved Pokémon out of 100 and flags when a better copy is worth catching. Money planner ranks farming methods such as gym rematches, Pay Day and Pickup by profit per hour.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -80,17 +80,30 @@ th{font-size:13px;color:var(--mute);font-weight:500}
 .method .out{font-size:24px;font-weight:800;color:var(--redk)}
 .method .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .method p{margin:6px 0 0;font-size:14px;color:var(--mute)}
-.setup{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:6px}.setup>label{flex:0 1 210px}.setup .grow{flex:1 1 280px}
-.chk{display:flex!important;align-items:center;gap:8px;min-height:44px;font-size:15px;color:var(--ink)!important;flex:0 0 auto!important}.chk input{width:22px;height:22px;min-height:0;accent-color:var(--red)}
-.why{background:var(--bg);border-radius:12px;padding:10px 14px;font-size:15px;margin-top:10px}.why p{margin:4px 0}
-.sugs{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.setup{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:end;margin-bottom:8px}.setup>label{flex:0 1 230px}
+.chk[hidden]{display:none!important}.chk{display:flex!important;align-items:center;gap:8px;min-height:44px;font-size:15px;color:var(--ink)!important;flex:0 0 auto!important}.chk input{width:22px;height:22px;min-height:0;accent-color:var(--red);flex:none}
+.status{min-height:28px;margin:0 0 12px;font-size:15px}.status p{margin:4px 0}
+.prog{height:6px;border-radius:3px;background:var(--line);overflow:hidden;max-width:420px}.prog i{display:block;height:100%;background:var(--red)}
+@media(prefers-reduced-motion:no-preference){.prog i{transition:width .3s}}
+.slotw{position:relative;display:grid}
+.slot>b:first-child{padding-right:36px}
+.lk{position:absolute;top:6px;right:6px;width:40px;height:40px;min-height:0;padding:0;border-radius:10px;display:grid;place-items:center;background:var(--bg);color:var(--mute);border:1px solid var(--line)}
+.lk svg{width:18px;height:18px}.lk[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--ink)}
+.tag.on{border-color:var(--blue);color:var(--blue)}.tag.lock{background:var(--ink);color:var(--bg);border-color:var(--ink)}.tag.up{border-color:var(--good);color:var(--good)}
+.slot .tag{justify-self:start}
+.why{background:var(--bg);border-radius:12px;padding:10px 14px;font-size:15px;margin-top:10px}.why p{margin:4px 0}.why button{margin-top:6px}
+.sugs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .sug{display:grid;gap:6px;align-content:start}.sug b{font-size:18px}.sug ul{margin:0;padding-left:18px;font-size:14px}.sug button{justify-self:start}
-.boxlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}.bx{display:grid;gap:6px;align-content:start}.bx b{font-size:18px}.ivr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;font-size:13px;text-align:center}.ivr span{background:var(--bg);border-radius:8px;padding:3px 0;font-variant-numeric:tabular-nums}.ivr .lo{color:var(--bad);font-weight:700}
+.gain{flex:none;font-weight:800;font-size:20px;color:var(--good)}
+.boxlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}.bx{display:grid;gap:6px;align-content:start}.bx b{font-size:18px}.bx p{margin:0}.up{color:var(--good)}
+.ivr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;font-size:13px;text-align:center}.ivr span{background:var(--bg);border-radius:8px;padding:3px 0;font-variant-numeric:tabular-nums}.ivr .lo{color:var(--bad);font-weight:700;outline:2px solid color-mix(in srgb,var(--bad) 45%,transparent)}.ivr .key{outline:2px solid color-mix(in srgb,var(--blue) 45%,transparent)}
 .ivin{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-bottom:10px}.ivin input{padding:8px 4px;text-align:center}
 textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%;resize:vertical}
 .btns{display:flex;flex-wrap:wrap;gap:6px}.btns button{padding:6px 12px}
-.bxh{display:flex;justify-content:space-between;gap:8px;align-items:start}.gr{flex:none;min-width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:18px;color:#fff;background:hsl(calc(var(--g) * 1.2) 65% 38%)}.ivr .key{outline:2px solid color-mix(in srgb,var(--blue) 45%,transparent)}
+.bxh{display:flex;justify-content:space-between;gap:8px;align-items:start}.gr{flex:none;min-width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:18px;color:#fff;background:hsl(calc(var(--g) * 1.2) 70% 29%)}.gr.wait{background:var(--line);color:var(--mute)}
 details.more{margin-top:4px}details.more summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center;color:var(--blue)}
+details.how{margin:0 0 16px;font-size:14px;max-width:80ch}details.how summary{cursor:pointer;color:var(--blue);font-weight:500;min-height:36px;display:flex;align-items:center}details.how p{margin:6px 0}
 nav{overflow-x:auto;max-width:100%}nav a{white-space:nowrap;flex:none}@media(max-width:600px){nav{margin-left:0}nav a{padding:10px 12px;font-size:15px}}
 .money-head{background:var(--red);color:#fff;padding-top:0!important}
 .money-head .wrap{background:var(--bg);color:var(--ink);border-radius:0 0 18px 18px;padding:4px 0 0}
@@ -103,7 +116,7 @@ nav{overflow-x:auto;max-width:100%}nav a{white-space:nowrap;flex:none}@media(max
   <div class="wrap">
     <div>
       <h1><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#fff"/><path d="M2 20a18 18 0 0 1 36 0z" fill="#1b1b1f" opacity=".18"/><rect x="2" y="18" width="36" height="4" fill="#1b1b1f"/><circle cx="20" cy="20" r="7" fill="#1b1b1f"/><circle cx="20" cy="20" r="4" fill="#fff"/></svg>PokeMMO optimizer</h1>
-      <p>Plan EV spreads and team coverage with Gen 5 numbers, then pick the money route that pays best for your time.</p>
+      <p>Your best team from the Pokémon you own, rated by a battle simulator, plus what to catch next and the money route that pays best for your time.</p>
     </div>
     <nav aria-label="Tools"><a href="#team" id="navTeam">Team &amp; EVs</a><a href="#box" id="navBox">My Pokémon</a><a href="#money" id="navMoney">Money planner</a></nav>
   </div>
@@ -112,14 +125,20 @@ nav{overflow-x:auto;max-width:100%}nav a{white-space:nowrap;flex:none}@media(max
 <section id="teamView" class="band">
   <div class="wrap">
     <div class="setup">
-      <label>Goal<select id="goal"><option value="pvp">PvP singles</option><option value="pve">PvE: gyms and Elite Four</option></select></label>
-      <label class="chk"><input type="checkbox" id="ownedOnly">Only use my Pokémon</label>
-      <button id="optTeam" type="button">Optimize whole team</button>
-      <button id="bestTeam" type="button" class="ghost">Best team from my Pokémon</button>
+      <label>Goal<select id="goal"><option value="pvp">PvP singles (level 50)</option><option value="pve">PvE: gyms and Elite Four</option></select></label>
+      <label>How often you click Metronome<select id="metroPlay"><option value="0.1">Rarely (1 battle in 10)</option><option value="0.25">Sometimes (1 in 4)</option><option value="0.5">Often (1 in 2)</option><option value="1">Every battle</option></select></label>
+      <label class="chk"><input type="checkbox" id="autoTeam">Auto-pick my best team</label>
+      <label class="chk"><input type="checkbox" id="metroOn">Give Metronome to all that can learn it</label>
+      <label class="chk"><input type="checkbox" id="dittoOn">Always bring Ditto</label>
+      <button id="buildNow" type="button">Build best team now</button>
     </div>
-    <p class="note" id="ownedNote" style="margin:0 0 12px"></p>
+    <div class="status" id="engNote" role="status" aria-live="polite"></div>
+    <details class="how"><summary>How the ratings work</summary>
+      <p>Every set is played out turn by turn against the 320 Pokémon you're most likely to meet, at level 50: their usual moves, items, setup moves and status. A rating of 100 would mean beating all of them without taking damage. A fresh 1-on-1 counts for most of it; switching in on one of their attacks counts for the rest, so bulk and resistances matter too. Choice items lose points for locking you into one move, and Metronome is clicked as often as you set above.</p>
+      <p>For each Pokémon the optimizer tries the moves it can learn by level up, TM and tutor (plus any it already knows), every useful item, nature-fitting EV spreads and its abilities, and keeps the best. The team is the six whose strengths cover each other best, then each member's set is tuned around its teammates. Your IVs and nature are always used as they are.</p>
+    </details>
     <div class="team" id="team" aria-label="Team slots"></div>
-    <p class="note" id="sampleNote">Starts with a sample team. Pick a slot to change it, or press Optimize whole team; everything you enter is saved in this browser.</p>
+    <p class="note" id="sampleNote">Pick a slot to see why it was chosen or to change it. Changing a Pokémon locks it as you set it; the lock button keeps a Pokémon on the team. Everything is saved in this browser.</p>
     <div class="grid2">
       <div>
         <div class="panel" id="editor">
@@ -133,7 +152,6 @@ nav{overflow-x:auto;max-width:100%}nav a{white-space:nowrap;flex:none}@media(max
             <label>Item<select id="it"></select></label>
           </div>
           <div class="row">
-            <label>Role<select id="role"></select></label>
             <button id="optOne" type="button">Optimize this Pokémon</button>
             <label class="chk"><input type="checkbox" id="lockNat">Keep this nature and ability</label>
           </div>
@@ -215,23 +233,23 @@ nav{overflow-x:auto;max-width:100%}nav a{white-space:nowrap;flex:none}@media(max
       </div>
     </div>
 
+    <h2 style="margin-top:36px" id="catchT">Worth catching next</h2>
+    <p class="sub" id="catchSubT"></p>
+    <div class="sugs" id="catchTList"></div>
     <h2 style="margin-top:36px">Team type check</h2>
     <p class="sub">How each member takes every attacking type, and which types your moves hit hard. Abilities like Levitate are counted.</p>
     <div class="grid2">
       <div class="panel scroll"><table class="matrix" id="matrix"></table></div>
       <div class="panel"><h3>Move coverage</h3><p class="note" style="margin-top:0" id="covNote"></p><div class="cov" id="cov"></div></div>
     </div>
-    <h2 style="margin-top:36px">Teammates that fit</h2>
-    <p class="sub" id="sugSub"></p>
-    <div class="sugs" id="sugs"></div>
-    <p class="note" style="margin-top:20px">Data: Gen 5 base stats, moves and type chart (no Fairy type), compiled from Pokémon Showdown's public data. PokeMMO applies its own balance changes to some Pokémon and moves, so check anything close in game. Damage uses the Gen 5 formula with simplified rounding and can be off by a point.</p>
+    <p class="note" style="margin-top:20px">Data: Gen 5 base stats, moves and type chart (no Fairy type), compiled from Pokémon Showdown's public data. PokeMMO applies its own balance changes to some Pokémon and moves, so check anything close in game. Damage uses the Gen 5 formula with simplified rounding and can be off by a point. Ratings come from a simulator that plays expected values rather than random rolls, so treat close ratings as ties. Moves marked TM or move tutor follow PokeMMO's tutor and TM lists where known; check the tutor in game before you spend on a move.</p>
   </div>
 </section>
 
 <section id="boxView" class="band" hidden>
   <div class="wrap">
     <h2>My Pokémon</h2>
-    <p class="sub">Save the Pokémon you actually have. Each gets a grade out of 100 for the best role of its final evolution. Check a new catch before you keep it, and build your best team from what you own. Saved in this browser.</p>
+    <p class="sub">Save the Pokémon you actually have. A battle simulator rates each one out of 100 as its best evolution with its best moveset, and the Team tab builds your best team from them. Lock any you always want on the team, and check a new catch before you keep it. Saved in this browser.</p>
     <div class="grid2">
       <div class="panel">
         <h3 id="bxTitle">Add a Pokémon or check a catch</h3>
@@ -277,11 +295,13 @@ nav{overflow-x:auto;max-width:100%}nav a{white-space:nowrap;flex:none}@media(max
     </div>
     <div class="row" style="margin-top:24px">
       <label style="flex:1 1 220px">Search my Pokémon<input id="bxQ" type="search" autocomplete="off"></label>
-      <label style="flex:0 1 180px">Sort<select id="bxSort"><option value="grade">Best grade first</option><option value="new">Newest first</option><option value="name">Name</option></select></label>
-      <button id="bestTeam2" type="button">Build my best team</button>
-    </div>
+      <label style="flex:0 1 180px">Sort<select id="bxSort"><option value="grade">Best rating first</option><option value="new">Newest first</option><option value="name">Name</option></select></label>
+          </div>
     <p class="note" id="bxCount"></p>
     <div class="boxlist" id="bxList"></div>
+    <h2 style="margin-top:36px">Worth catching next</h2>
+    <p class="sub" id="catchSubB"></p>
+    <div class="sugs" id="catchB"></div>
   </div>
 </section>
 <datalist id="bxAbList"></datalist>
@@ -301,6 +321,7 @@ nav{overflow-x:auto;max-width:100%}nav a{white-space:nowrap;flex:none}@media(max
 <datalist id="allMoves"></datalist>
 
 <script src="data.js"></script>
+<script src="engine.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -317,9 +338,7 @@ const eff=(at,types)=>types.filter(Boolean).reduce((m,t)=>m*(CH[at][t]??1),1);
 const IMMUNE={Levitate:'Ground','Flash Fire':'Fire','Water Absorb':'Water','Storm Drain':'Water','Dry Skin':'Water','Volt Absorb':'Electric','Lightning Rod':'Electric','Motor Drive':'Electric','Sap Sipper':'Grass'};
 const defMult=(at,mon)=>IMMUNE[mon.ability]===at?0:eff(at,mon.types)*(mon.ability==='Thick Fat'&&(at==='Fire'||at==='Ice')?.5:1)*(mon.ability==='Heatproof'&&at==='Fire'?.5:1);
 
-const idn=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
-const DX=new Map(DEX.map(p=>[idn(p[0]),{name:p[0],types:[p[1],p[2]].filter(Boolean),base:{hp:p[3],atk:p[4],def:p[5],spa:p[6],spd:p[7],spe:p[8]},abilities:p[9].split('|'),fe:p[10],lg:p[11],learn:new Set(p[12]?p[12].split('.').map(x=>MOVES[parseInt(x,36)][0]):[]),evos:p[13]?p[13].split('|'):[]}]));
-const MV=new Map(MOVES.map(m=>[idn(m[0]),{name:m[0],type:m[1],cat:m[2]==='P'?'Physical':'Special',bp:m[3],acc:m[4],hits:m[5]}]));
+const idn=ENGINE.idn,DX=ENGINE.DX,MV=ENGINE.MV;
 const sp=n=>DX.get(idn(n));
 const mvOf=n=>MV.get(idn(n));
 $('dexList').innerHTML=DEX.map(p=>`<option value="${esc(p[0])}">`).join('');
@@ -330,7 +349,7 @@ const ST=['hp','atk','def','spa','spd','spe'],SL={hp:'HP',atk:'Atk',def:'Def',sp
 const NAT=[['Hardy'],['Lonely','atk','def'],['Brave','atk','spe'],['Adamant','atk','spa'],['Naughty','atk','spd'],['Bold','def','atk'],['Docile'],['Relaxed','def','spe'],['Impish','def','spa'],['Lax','def','spd'],['Timid','spe','atk'],['Hasty','spe','def'],['Serious'],['Jolly','spe','spa'],['Naive','spe','spd'],['Modest','spa','atk'],['Mild','spa','def'],['Quiet','spa','spe'],['Bashful'],['Rash','spa','spd'],['Calm','spd','atk'],['Gentle','spd','def'],['Sassy','spd','spe'],['Careful','spd','spa'],['Quirky']];
 const natMult=(n,s)=>{const x=NAT.find(a=>a[0]===n)||NAT[0];return x[1]===s?1.1:x[2]===s?.9:1};
 $('nat').innerHTML=NAT.map(n=>`<option value="${n[0]}">${n[0]}${n[1]?` (+${SL[n[1]]} −${SL[n[2]]})`:''}</option>`).join('');
-const ITEMS=['None','Choice Band','Choice Specs','Choice Scarf','Life Orb','Expert Belt','Leftovers','Focus Sash','Assault Vest','Black Sludge','Thick Club','Stick','Light Ball','Eviolite'];
+const ITEMS=ENGINE.ITEMS.slice();
 $('it').innerHTML=ITEMS.map(i=>`<option>${i}</option>`).join('');
 
 function stat(base,s,iv,ev,lv,nm){
@@ -339,11 +358,35 @@ function stat(base,s,iv,ev,lv,nm){
 }
 function stats(m){const d=sp(m.species);if(!d)return null;const o={};ST.forEach(s=>o[s]=stat(d.base[s],s,m.iv[s],m.ev[s],m.lv,natMult(m.nature,s)));return o}
 
+// base power for moves whose power depends on the battle
+const WT=n=>sp(n)?.wt||50;
+function bpFor(mv,a,d){
+  const n=mv.name;
+  if(n==='Low Kick'||n==='Grass Knot'){const w=WT(d.name);return w>=200?120:w>=100?100:w>=50?80:w>=25?60:w>=10?40:20}
+  if(n==='Heavy Slam'||n==='Heat Crash'){const r=WT(a.name)/WT(d.name);return r>=5?120:r>=4?100:r>=3?80:r>=2?60:40}
+  if(n==='Gyro Ball')return Math.min(150,Math.floor(25*d.st.spe/Math.max(1,a.st.spe))+1);
+  if(n==='Electro Ball'){const r=a.st.spe/Math.max(1,d.st.spe);return r>=4?150:r>=3?120:r>=2?80:r>=1?60:40}
+  if(n==='Return'||n==='Frustration')return 102;
+  if(/^Hidden Power/.test(n))return 70;
+  if(n==='Eruption'||n==='Water Spout')return 150;
+  if(n==='Acrobatics')return a.item&&a.item!=='None'?55:110;
+  if(n==='Flail'||n==='Reversal')return 20;
+  if(n==='Stored Power')return 20;
+  if(n==='Punishment')return 60;
+  if(n==='Crush Grip'||n==='Wring Out')return 120;
+  if(n==='Magnitude')return 71;
+  if(n==='Present')return 52;
+  return mv.bp;
+}
+const fixedDmg=(mv,a,d)=>mv.name==='Seismic Toss'||mv.name==='Night Shade'?a.lv:mv.name==='Psywave'?a.lv:mv.name==='Dragon Rage'?40:mv.name==='Sonic Boom'?20:mv.name==='Super Fang'?Math.max(1,Math.floor(d.st.hp/2)):null;
 // Gen 5 damage, 16 rolls
 function damage(a,d,mv,o={}){
-  if(!mv||!a||!d)return null;
+  if(!mv||!a||!d||mv.cat==='Status')return null;
+  const fx=fixedDmg(mv,a,d);
+  if(fx!=null){const e=defMult(mv.type,d);return{rolls:Array(16).fill(e===0?0:fx),eff:e===0?0:1}}
   const phys=mv.cat==='Physical';
-  let A=phys?a.st.atk:a.st.spa,D=phys?d.st.def:d.st.spd,bp=mv.bp;
+  let A=phys?a.st.atk:a.st.spa,D=phys?d.st.def:d.st.spd,bp=bpFor(mv,a,d);
+  if(!bp)return{rolls:Array(16).fill(0),eff:defMult(mv.type,d)};
   if(phys&&(a.ability==='Huge Power'||a.ability==='Pure Power'))A*=2;
   if(phys&&a.item==='Thick Club'&&/^(Marowak|Cubone)$/.test(a.name))A*=2;
   if((a.item==='Choice Band'&&phys)||(a.item==='Choice Specs'&&!phys))A=Math.floor(A*1.5);
@@ -396,10 +439,13 @@ try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){S=null}
 const hot=window.claude?.hot?.data;
 if(hot&&hot.team)S=hot;
 if(!S||!Array.isArray(S.team))S={team:SAMPLE(),sel:0,tool:{dcT:'Tyranitar',dcHp:252,dcDf:0,dcN:'1',spT:'Starmie',spE:252,spN:'1.1',spS:'1',bkA:'Excadrill',bkM:'Earthquake',bkE:252,bkN:'1.1',bkH:'1'},money:null,edited:false};
-S.prefs=Object.assign({goal:'pvp',owned:'',ownedOnly:false},S.prefs||{});
+function normS(){S.prefs=Object.assign({goal:'pvp',auto:true,metronome:true,ditto:true,metroPlay:.25},S.prefs||{});
+delete S.prefs.ownedOnly;
 S.box=Array.isArray(S.box)?S.box:[];
-if(S.prefs.owned){S.prefs.owned.split(/[,\n;]/).forEach(n=>{const d=sp(n.trim());if(d&&!S.box.some(b=>b.species===d.name))S.box.push({id:'b'+Date.now().toString(36)+S.box.length,species:d.name,nature:'',ability:'',lv:50,note:'',iv:{hp:31,atk:31,def:31,spa:31,spd:31,spe:31}})});S.prefs.owned=''}
-S.team.forEach(m=>{if(!m.role)m.role='Auto'});
+if(S.prefs.owned){S.prefs.owned.split(/[,\n;]/).forEach(n=>{const d=sp(n.trim());if(d&&!S.box.some(b=>b.species===d.name))S.box.push({id:'b'+Date.now().toString(36)+S.box.length,species:d.name,nature:'',ability:'',lv:50,note:'',iv:{hp:31,atk:31,def:31,spa:31,spd:31,spe:31},ev:{hp:0,atk:0,def:0,spa:0,spd:0,spe:0},item:'',moves:[]})});S.prefs.owned=''}
+S.team.forEach(m=>{delete m.role;delete m.why});
+if(S.eng&&S.eng.v!==4)S.eng=null}
+normS();
 const hist=[];
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 window.claude?.hot?.snapshot?.(()=>S);
@@ -409,9 +455,11 @@ const cur=()=>S.team[S.sel];
 function drawTeam(){
   $('team').innerHTML=S.team.map((m,i)=>{
     const d=sp(m.species),st=d&&stats(m);
-    const body=d?`<b>${esc(d.name)}</b>${m.boxId?'<span class="note">Your Pokémon</span>':''}<span class="chips">${d.types.map(chip).join('')}</span><span class="mini">${ST.map(s=>`<span>${SL[s]}</span><i style="width:${Math.min(100,st[s]/ (m.lv*4+ (s==='hp'?m.lv:0)) *100).toFixed(0)}%"></i><span>${st[s]}</span>`).join('')}</span>`:`<b class="empty">Empty slot</b><span class="note">Pick to add a Pokémon</span>`;
-    return`<button class="slot" type="button" data-i="${i}" aria-pressed="${i===S.sel}">${body}</button>`}).join('');
-  $('sampleNote').hidden=!!S.edited;
+    const bx=m.boxId&&S.box.find(b=>b.id===m.boxId);
+    const tag=m.custom?'<span class="tag">Your set</span>':bx&&bx.lock?'<span class="tag lock">Locked</span>':bx?`<span class="note">${esc(bx.note||bx.species)}${bx.species!==d?.name?' (evolve)':''}${m.res&&m.res.solo!=null?` · rated ${Math.round(m.res.solo*100)}`:''}</span>`:'';
+    const body=d?`<b>${esc(d.name)}</b>${tag}<span class="chips">${d.types.map(chip).join('')}</span><span class="mini">${ST.map(s=>`<span>${SL[s]}</span><i style="width:${Math.min(100,st[s]/ (m.lv*4+ (s==='hp'?m.lv:0)) *100).toFixed(0)}%"></i><span>${st[s]}</span>`).join('')}</span>`:`<b class="empty">Empty slot</b><span class="note">Pick to add a Pokémon</span>`;
+    const lk=d?(()=>{const on=slotLocked(m);return`<button class="lk" type="button" data-lk="${i}" aria-pressed="${on}" aria-label="${on?'Unlock':'Lock'} ${esc(d.name)} on the team" title="${on?'Locked on the team: press to unlock':'Lock on the team'}">${on?'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 7.5-2" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>'}</button>`})():'';
+    return`<div class="slotw"><button class="slot" type="button" data-i="${i}" aria-pressed="${i===S.sel}">${body}</button>${lk}</div>`}).join('');
 }
 $('team').addEventListener('click',e=>{const b=e.target.closest('.slot');if(!b)return;S.sel=+b.dataset.i;save();drawAll()});
 
@@ -419,17 +467,16 @@ $('team').addEventListener('click',e=>{const b=e.target.closest('.slot');if(!b)r
 function drawEditor(){
   const m=cur(),d=sp(m.species);
   $('it').innerHTML=[...new Set([...ITEMS,m.item||'None'])].map(i=>`<option>${esc(i)}</option>`).join('');$('sp').value=m.species;$('lv').value=m.lv;$('nat').value=m.nature;$('it').value=m.item;
-  const abs=d?[...new Set([...d.abilities,...(m.lockAb&&m.ability?[m.ability]:[])])]:[];
+  const abs=d?[...new Set([...d.abilities,...(m.ability?[m.ability]:[])])]:[];
   $('ab').innerHTML=abs.map(a=>`<option>${esc(a)}</option>`).join('')||'<option value="">—</option>';
   if(d&&!abs.includes(m.ability))m.ability=abs[0];
   $('ab').value=m.ability||'';
   $('spTypes').innerHTML=d?d.types.map(chip).join(''):'';
   m.moves.forEach((v,i)=>$('mv'+i).value=v);
   setMoveList(d||null);
-  $('role').innerHTML=ROLES.map(r=>`<option>${r}</option>`).join('');$('role').value=m.role||'Auto';
-  $('role').disabled=$('optOne').disabled=!d;$('lockNat').checked=!!m.lockNat;
-  $('why').innerHTML=m.why||(d?'<p>Leave the role on Auto or pick one, then press Optimize. It sets nature, EVs, item, ability and four moves this Pokémon can learn, using your IVs.</p>':'<p>Choose a Pokémon for this slot.</p>');
-  const bad=d?m.moves.filter(x=>x&&mvOf(x)&&!d.learn.has(mvOf(x).name)):[];
+  $('optOne').disabled=!d;$('optOne').hidden=!!(d&&m.boxId&&!m.custom);$('lockNat').checked=!!m.lockNat;$('lockNat').parentNode.hidden=$('optOne').hidden;
+  $('why').innerHTML=whyHtml(m);
+  const bad=d?m.moves.filter(x=>x&&mvOf(x)&&!d.learn.has(mvOf(x).name)&&!(m.boxId&&(S.box.find(b=>b.id===m.boxId)?.moves||[]).includes(mvOf(x).name))):[];
   $('mvWarn').textContent=bad.length?`${d.name} can't learn ${bad.join(', ')} in the Gen 5 data.`:'';
   drawEv();
 }
@@ -441,16 +488,16 @@ function drawEv(){
   $('evLeft').innerHTML=used>510?`<span class="badt">${used} EVs used, ${used-510} over the 510 limit.</span>`:`${used} of 510 EVs used, ${510-used} left.`;
 }
 function snap(){hist.push(JSON.stringify(S.team));if(hist.length>50)hist.shift()}
-function changed(){S.edited=true;buildMsg='';save();drawTeam();drawTools();drawMatrix();drawSugs()}
+function changed(){S.edited=true;const m=cur();if(sp(m.species)){m.custom=true}else{m.custom=false;m.boxId=null}m.res=null;save();drawTeam();drawTools();drawMatrix();$('why').innerHTML=whyHtml(m);schedule(600)}
 $('evBody').addEventListener('change',e=>{const t=e.target;if(!t.dataset.k)return;snap();const m=cur();const max=t.dataset.k==='iv'?31:252;m[t.dataset.k][t.dataset.s]=Math.max(0,Math.min(max,Math.round(+t.value||0)));drawEv();changed()});
-$('sp').addEventListener('change',()=>{const d=sp($('sp').value);snap();const m=cur();if(!$('sp').value.trim()){S.team[S.sel]=blank()}else if(d){m.species=d.name;m.ability=d.abilities[0];m.role='Auto';m.why=''}else{$('sp').value=m.species;return}drawEditor();changed()});
+$('sp').addEventListener('change',()=>{const d=sp($('sp').value);snap();const m=cur();if(!$('sp').value.trim()){S.team[S.sel]=blank()}else if(d){if(d.name!==m.species){m.boxId=null;m.res=null}m.species=d.name;m.ability=d.abilities[0]}else{$('sp').value=m.species;return}drawEditor();changed()});
 $('lv').addEventListener('change',()=>{snap();cur().lv=Math.max(1,Math.min(100,Math.round(+$('lv').value||50)));drawEditor();changed()});
 $('nat').addEventListener('change',()=>{snap();cur().nature=$('nat').value;drawEv();changed()});
 $('ab').addEventListener('change',()=>{snap();cur().ability=$('ab').value;changed()});
 $('it').addEventListener('change',()=>{snap();cur().item=$('it').value;changed()});
-[0,1,2,3].forEach(i=>$('mv'+i).addEventListener('change',()=>{snap();const v=$('mv'+i).value.trim(),m=mvOf(v);cur().moves[i]=m?m.name:v;$('mv'+i).value=cur().moves[i];drawEditor();changed()}));
-$('undoBtn').addEventListener('click',()=>{const h=hist.pop();if(!h)return;S.team=JSON.parse(h);save();drawAll()});
-$('clearBtn').addEventListener('click',()=>{snap();S.team[S.sel]=blank();save();drawAll()});
+[0,1,2,3].forEach(i=>$('mv'+i).addEventListener('change',()=>{snap();const v=$('mv'+i).value.trim(),m=mvOf(v);cur().moves[i]=m?m.name:v;$('mv'+i).value=cur().moves[i];changed();drawEditor()}));
+$('undoBtn').addEventListener('click',()=>{const h=hist.pop();if(!h)return;S.team=JSON.parse(h);save();drawAll();schedule(300)});
+$('clearBtn').addEventListener('click',()=>{snap();const m=S.team[S.sel],b=m.boxId&&S.box.find(x=>x.id===m.boxId);if(b)b.lock=false;S.team[S.sel]=blank();save();drawAll();schedule(300)});
 
 // ---------- tools ----------
 const T=S.tool;
@@ -463,7 +510,7 @@ const effTxt=e=>e===0?'no effect':e>=4?'4× super effective':e>=2?'super effecti
 function drawTools(){
   const m=cur(),me=fromMember(m);
   // damage calc
-  const mvs=m.moves.map(mvOf).filter(Boolean);
+  const mvs=m.moves.map(mvOf).filter(x=>x&&x.cat!=='Status');
   const prev=$('dcMove').value;
   $('dcMove').innerHTML=mvs.map(x=>`<option>${esc(x.name)}</option>`).join('')||'<option value="">No damaging moves</option>';
   if(mvs.some(x=>x.name===prev))$('dcMove').value=prev;
@@ -502,7 +549,7 @@ function drawTools(){
 
   // bulk optimizer
   const am=mvOf(T.bkM),aD=sp(T.bkA);
-  if(!d||!am||!aD)$('bkOut').innerHTML='<p>Pick your Pokémon, an attacker and one of its damaging moves.</p>';
+  if(!d||!am||!aD||am.cat==='Status')$('bkOut').innerHTML='<p>Pick your Pokémon, an attacker and one of its damaging moves.</p>';
   else{
     const phys=am.cat==='Physical',ds=phys?'def':'spd',as=phys?'atk':'spa';
     const aev={};aev[as]=+$('bkE').value||0;const anm={};anm[as]=+$('bkN').value;
@@ -542,7 +589,7 @@ function drawMatrix(){
   $('matrix').innerHTML=`<thead><tr><th>Attack</th>${mons.map(m=>`<th title="${esc(m.name)}">${esc(m.name.slice(0,4))}</th>`).join('')}<th>Weak</th><th>Resist</th></tr></thead><tbody>`+TYPES.map(t=>{
     const vs=mons.map(m=>defMult(t,m));const w=vs.filter(v=>v>1).length,r=vs.filter(v=>v<1).length;
     return`<tr><td>${chip(t)}</td>${vs.map(v=>`<td class="${cls(v)}">${lab(v)}</td>`).join('')}<td class="${w>=3?'badt sum':''}">${w||''}</td><td class="${r?'good':''}">${r||''}</td></tr>`}).join('')+'</tbody>';
-  const moves=[...new Set(S.team.filter(m=>sp(m.species)).flatMap(m=>m.moves.map(mvOf).filter(Boolean).map(x=>x.type)))];
+  const moves=[...new Set(S.team.filter(m=>sp(m.species)).flatMap(m=>m.moves.map(mvOf).filter(x=>x&&x.cat!=='Status').map(x=>/^Hidden Power/.test(x.name)?'Normal':x.type)))];
   const rows=TYPES.map(t=>({t,b:moves.length?Math.max(...moves.map(a=>CH[a][t]??1)):0}));
   const gaps=rows.filter(r=>r.b<1).map(r=>r.t);
   $('covNote').textContent=moves.length?`Best multiplier any of your damaging moves gets against each type.${gaps.length?` Nothing hits ${gaps.join(', ')} for neutral damage.`:''} Hidden Power counts as Normal.`:'Add damaging moves to see coverage.';
@@ -580,166 +627,21 @@ $('methods').addEventListener('click',e=>{const d=e.target.dataset.del;if(d==nul
 $('addM').addEventListener('click',()=>{S.money.push({id:'c'+Date.now(),name:'Custom method',kind:'custom',p:{inc:20000,cost:2000,min:10},help:'Income per run, cost per run, minutes per run.'});save();drawMoney();$('mn-'+(S.money.length-1))?.focus()});
 $('resetM').addEventListener('click',()=>{S.money=MDEF();save();drawMoney()});
 
-// ---------- optimizer ----------
-const ROLES=['Auto','Physical sweeper','Special sweeper','Mixed attacker','Bulky physical attacker','Bulky special attacker','Physical wall','Special wall'];
-// moves that are bad picks in a normal set: 0 = never, below 1 = penalised
-const AV={'Hyper Beam':0,'Giga Impact':0,'Blast Burn':0,'Hydro Cannon':0,'Frenzy Plant':0,'Roar of Time':0,'Rock Wrecker':0,'Explosion':0,'Self-Destruct':0,'Focus Punch':.3,'Dream Eater':0,'Synchronoise':0,'Last Resort':0,'Future Sight':.3,'Doom Desire':.3,'Solar Beam':.4,'Sky Attack':.2,'Razor Wind':.1,'Skull Bash':.2,'Dig':.6,'Fly':.6,'Dive':.6,'Bounce':.6,'Shadow Force':.7,'Snore':0,'Spit Up':0,'Natural Gift':0,'Fling':0,'Hidden Power':0,'Struggle':0,'Uproar':.6,'Feint':.2,'Fake Out':.3,'Rollout':.3,'Ice Ball':.3,'Thrash':.9,'Petal Dance':.9,'Outrage':.95,'Overheat':.85,'Draco Meteor':.9,'Leaf Storm':.85,'Psycho Boost':.9,'Superpower':.95,'Hammer Arm':.95,'Round':.6,'Echoed Voice':.6,'Pursuit':.7,'Retaliate':.8,'Rage':.3,'Magnitude':.4,'Smelling Salts':.5,'Wake-Up Slap':.5,'Secret Power':.8,'Sky Drop':.5,'Freeze Shock':.2,'Ice Burn':.2,'Facade':.8,'Avalanche':.7,'Revenge':.7,'Assurance':.8,'Venoshock':.8,'Hex':.7,'Water Spout':.85,'Eruption':.85,'Head Smash':.9,'Double-Edge':.9,'Take Down':.8,'Submission':.8,'Jump Kick':.85,'High Jump Kick':.9,'Dynamic Punch':.8,'Zap Cannon':.8,'Inferno':.8,'Spark':.95,'Steamroller':.95,'Bide':0,'Sucker Punch':.9,'Belch':0,'Dragon Rage':0,'Sonic Boom':0};
-const ABS={'Huge Power':10,'Pure Power':10,'Speed Boost':9,'Adaptability':8,'Magic Guard':7,'Multiscale':7,'Regenerator':7,'Intimidate':7,'Levitate':7,'Moxie':6,'Tinted Lens':6,'Drought':6,'Drizzle':6,'Poison Heal':6,'Technician':5,'Skill Link':5,'Sand Stream':5,'Serene Grace':5,'Natural Cure':5,'Thick Fat':5,'Unaware':5,'Sheer Force':5,'Prankster':4,'Download':4,'Mold Breaker':4,'No Guard':4,'Guts':4,'Iron Fist':4,'Sturdy':4,'Flash Fire':4,'Water Absorb':4,'Volt Absorb':4,'Storm Drain':4,'Sap Sipper':4,'Lightning Rod':4,'Motor Drive':4,'Filter':4,'Solid Rock':4,'Snow Warning':4,'Reckless':4,'Rock Head':4,'Analytic':3,'Contrary':3,'Marvel Scale':3,'Swift Swim':3,'Chlorophyll':3,'Sand Rush':3,'Sand Force':3,'Rough Skin':3,'Iron Barbs':3,'Flame Body':3,'Compound Eyes':3,'Simple':3,'Static':2,'Pressure':2,'Synchronize':1,'Truant':-20,'Competitive':5,'Imposter':8,'Anger Point':2,'Keen Eye':1,'Damp':1,'Own Tempo':2,'Sticky Hold':1,'Lightning Rod':4,'Torrent':3,'Blaze':3,'Overgrow':3,'Swarm':3,'Slow Start':-20,'Defeatist':-5,'Klutz':-5,'Stall':-5};
-const DEFAB=new Set(['Levitate','Regenerator','Natural Cure','Intimidate','Multiscale','Thick Fat','Magic Guard','Unaware','Poison Heal','Filter','Solid Rock','Sturdy','Water Absorb','Volt Absorb','Flash Fire']);
-const POOL=[...DX.values()].filter(d=>d.fe&&!d.lg);
-const hitsOf=(mv,ab)=>!mv.hits?1:String(mv.hits).includes('-')?(ab==='Skill Link'?5:3):+mv.hits;
-const oppCache={};
-function oppFor(lv){
-  return oppCache[lv]||(oppCache[lv]=POOL.map(o=>({o,hp:stat(o.base.hp,'hp',31,0,lv,1),def:stat(o.base.def,'def',31,0,lv,1),spd:stat(o.base.spd,'spd',31,0,lv,1),spe:stat(o.base.spe,'spe',31,252,lv,1.1),ab:IMMUNE[o.abilities[0]]&&o.abilities.length===1?o.abilities[0]:''})));
-}
-// share of each opponent's HP one hit takes (capped at 1), for every opponent in the pool
-function moveVals(mv,d,st,lv,ab){
-  const opp=oppFor(lv),L=Math.floor(2*lv/5+2);
-  let bp=mv.bp;if(ab==='Technician'&&bp<=60)bp*=1.5;
-  bp*=hitsOf(mv,ab)*(mv.acc?Math.min(1,mv.acc/100*(ab==='Compound Eyes'?1.3:1)):1)*(AV[mv.name]??1);
-  const ph=mv.cat==='Physical';let A=ph?st.atk:st.spa;if(ph&&(ab==='Huge Power'||ab==='Pure Power'))A*=2;
-  const stab=d.types.includes(mv.type)?(ab==='Adaptability'?2:1.5):1;
-  return opp.map(x=>{const e=defMult(mv.type,{types:x.o.types,ability:x.ab});if(!e)return 0;let f=(Math.floor(L*bp*A/(ph?x.def:x.spd)/50)+2)*stab*e*.925;if(ab==='Tinted Lens'&&e<1)f*=2;return Math.min(1,f/x.hp)});
-}
-function pickMoves(d,st,lv,ab,w){
-  const cands=[...d.learn].map(mvOf).filter(mv=>mv&&(AV[mv.name]??1)>0);
-  const V=cands.map(mv=>moveVals(mv,d,st,lv,ab));
-  let best=w.map(()=>0);const chosen=[];
-  for(let k=0;k<4&&k<cands.length;k++){
-    let bi=-1,bv=-1;
-    V.forEach((v,i)=>{if(chosen.includes(i))return;let s=0;for(let j=0;j<v.length;j++)s+=w[j]*(v[j]>best[j]?v[j]:best[j]);if(s>bv){bv=s;bi=i}});
-    chosen.push(bi);best=best.map((b,j)=>Math.max(b,V[bi][j]));
-  }
-  const W=w.reduce((a,b)=>a+b,0)||1;
-  return{moves:chosen.map(i=>cands[i].name),score:best.reduce((a,b,j)=>a+b*w[j],0)/W,best};
-}
-// weight opponents the rest of the team handles badly more heavily
-function teamWeights(skip,lv){
-  const opp=oppFor(lv),others=opp.map(()=>0);let any=false;
-  S.team.forEach((m,i)=>{if(i===skip)return;const d=sp(m.species);if(!d)return;const st=stats(m);
-    m.moves.map(mvOf).filter(Boolean).forEach(mv=>{any=true;moveVals(mv,d,st,m.lv,m.ability).forEach((v,j)=>{if(v>others[j])others[j]=v})})});
-  return{w:others.map(o=>any?1.5-.5*o:1),any,others};
-}
-function roleFor(d,m){
-  const adj=s=>d.base[s]+(m.iv[s]-31)/2;
-  let A=adj('atk');if(d.abilities.some(a=>a==='Huge Power'||a==='Pure Power'))A*=2;
-  const C=adj('spa'),Sp=adj('spe'),bulk=(adj('hp')+adj('def')+adj('spd'))/3,off=Math.max(A,C),phys=A>=C;
-  const nn=m.lockNat&&m.nature&&NAT.find(n=>n[0]===m.nature);
-  if(nn&&nn[1]){const k=nn[1];if(k==='def')return'Physical wall';if(k==='spd')return'Special wall';if(k==='atk')return Sp>=80?'Physical sweeper':'Bulky physical attacker';if(k==='spa')return Sp>=80?'Special sweeper':'Bulky special attacker';if(k==='spe')return phys?'Physical sweeper':'Special sweeper'}
-  if(S.prefs.goal==='pve'||off>=100||off>=bulk+5)return Sp>=80?(phys?'Physical sweeper':'Special sweeper'):(phys?'Bulky physical attacker':'Bulky special attacker');
-  return adj('def')>=adj('spd')?'Physical wall':'Special wall';
-}
-function buildFor(role,d,m){
-  const pve=S.prefs.goal==='pve',phys=d.base.atk+(m.iv.atk-31)/2>=d.base.spa+(m.iv.spa-31)/2,low=d.base.def<d.base.spd?'def':'spd';
-  return{
-    'Physical sweeper':{n:pve?'Adamant':'Jolly',ev:{atk:252,spe:252,hp:4},it:pve?'Choice Band':'Life Orb'},
-    'Special sweeper':{n:pve?'Modest':'Timid',ev:{spa:252,spe:252,hp:4},it:pve?'Choice Specs':'Life Orb'},
-    'Mixed attacker':{n:low==='def'?'Hasty':'Naive',ev:{atk:128,spa:128,spe:252},it:'Life Orb'},
-    'Bulky physical attacker':{n:'Adamant',ev:{hp:252,atk:252,[low]:4},it:pve?'Choice Band':'Leftovers'},
-    'Bulky special attacker':{n:'Modest',ev:{hp:252,spa:252,[low]:4},it:pve?'Choice Specs':'Leftovers'},
-    'Physical wall':{n:phys?'Impish':'Bold',ev:{hp:252,def:252,spd:4},it:'Leftovers'},
-    'Special wall':{n:phys?'Careful':'Calm',ev:{hp:252,spd:252,def:4},it:'Leftovers'}}[role];
-}
-function optimizeMember(i){
-  const m=S.team[i];if(!sp(m.species))return;return optimizeM(m,teamWeights(i,m.lv));
-}
-function optimizeM(m,tw){
-  const d=sp(m.species);if(!d)return;
-  const auto=!m.role||m.role==='Auto',role=auto?roleFor(d,m):m.role,b=buildFor(role,d,m);
-  const keepNat=m.lockNat&&m.nature;if(!keepNat)m.nature=b.n;m.ev=Object.assign({hp:0,atk:0,def:0,spa:0,spd:0,spe:0},b.ev);m.item=b.it;
-  if(/^(Marowak|Cubone)$/.test(d.name))m.item='Thick Club';else if(d.name==='Farfetch’d')m.item='Stick';else if(d.name==='Pikachu')m.item='Light Ball';
-  const st=Object.assign({},stats(m)),wall=role.includes('wall');
-  if(m.item==='Thick Club'&&/^(Marowak|Cubone)$/.test(d.name))st.atk*=2;
-  let best=null;
-  for(const ab of(m.lockAb&&m.ability?[m.ability]:d.abilities)){const r=pickMoves(d,st,m.lv,ab,tw.w);const tot=r.score+(ABS[ab]??2)/100*(wall&&DEFAB.has(ab)?2:1);if(!best||tot>best.tot)best={...r,ab,tot}}
-  m.ability=best.ab;m.moves=[...best.moves,'','','',''].slice(0,4);
-  // explanation
-  const opp=oppFor(m.lv),n=opp.length;
-  const avg=best.best.reduce((a,b)=>a+b,0)/n*100;
-  const mvs=best.moves.map(mvOf);
-  const neutral=opp.filter(x=>mvs.some(mv=>defMult(mv.type,{types:x.o.types,ability:x.ab})>=1)).length;
-  const fast=role.includes('sweeper')||role==='Mixed attacker'?opp.filter(x=>x.spe<st.spe).length:null;
-  const evTxt=ST.filter(s=>m.ev[s]).map(s=>`${m.ev[s]} ${SL[s]}`).join(' / ');
-  const lowIv=ST.filter(s=>m.ev[s]>=128&&m.iv[s]<25);
-  let h=`<p><b>${esc(role)}</b>${auto?' (picked from its stats'+(lowIv.length||ST.some(s=>m.iv[s]<31)?' and your IVs':'')+(S.prefs.goal==='pve'?', for PvE':'')+')':''}: ${esc(m.nature)}, ${evTxt}, ${esc(m.item)}, ${esc(m.ability)}.</p>`;
-  h+=`<p>These moves take ${avg.toFixed(0)}% of a fully evolved Pokémon's HP per hit on average and hit ${Math.round(neutral/n*100)}% of the ${n} for neutral damage or better.${fast!=null?` Outspeeds ${Math.round(fast/n*100)}% of them even when they run max Speed.`:''}</p>`;
-  if(tw.any){const helped=opp.filter((x,j)=>tw.others[j]<.35&&best.best[j]>=.5).length;if(helped)h+=`<p>Moves lean toward Pokémon the rest of your team hits poorly: this set does at least half their HP to ${helped} of them.</p>`}
-  if(lowIv.length)h+=`<p class="badt">Your ${lowIv.map(s=>`${SL[s]} IV of ${m.iv[s]}`).join(' and ')} costs about ${lowIv.map(s=>Math.round((31-m.iv[s])*m.lv/100))[0]} points; breeding a better one helps.</p>`;
-  if(keepNat&&m.nature!==b.n)h+=`<p>Kept your Pokémon's ${esc(m.nature)} nature; a new one would be ${esc(b.n)}.</p>`;
-  if(wall)h+='<p class="note">Walls usually run status moves such as Toxic, Recover or Will-O-Wisp in two slots. This only picks attacks, so swap two in yourself.</p>';
-  m.why=h;
-  return{score:best.score,arr:best.best};
-}
-$('optOne').addEventListener('click',()=>{snap();optimizeMember(S.sel);drawEditor();changed()});
-$('optTeam').addEventListener('click',()=>{snap();S.team.forEach((m,i)=>optimizeMember(i));S.team.forEach((m,i)=>optimizeMember(i));drawEditor();changed()});
-$('role').addEventListener('change',()=>{cur().role=$('role').value;save()});
-$('lockNat').addEventListener('change',()=>{const m=cur();m.lockNat=m.lockAb=$('lockNat').checked;save()});
-
-// ---------- your box and teammate finder ----------
-const parseOwned=()=>({ok:new Set(S.box.map(b=>b.species)),bad:[]});
-$('goal').value=S.prefs.goal;$('ownedOnly').checked=S.prefs.ownedOnly;
-$('goal').addEventListener('change',()=>{S.prefs.goal=$('goal').value;save()});
-$('ownedOnly').addEventListener('change',()=>{S.prefs.ownedOnly=$('ownedOnly').checked;save();drawSugs()});
-const bestDefAb=d=>d.abilities.find(a=>IMMUNE[a])||d.abilities[0];
-let sugList=[];
-function drawSugs(){
-  const own=parseOwned();
-  $('ownedNote').innerHTML=buildMsg||(S.box.length?`You have ${S.box.length} Pokémon saved in <a href="#box">My Pokémon</a>.`:`Save the Pokémon you own in <a href="#box">My Pokémon</a> to build teams from them.`);
-  const mem=S.team.filter(m=>sp(m.species)),mons=mem.map(m=>({...sp(m.species),ability:m.ability}));
-  const weak={};TYPES.forEach(t=>weak[t]=mons.reduce((a,m)=>{const v=defMult(t,m);return a+(v>1?1:v<1?-1:0)},0));
-  const mt=[...new Set(mem.flatMap(m=>m.moves.map(mvOf).filter(Boolean).map(x=>x.type)))];
-  const gaps=TYPES.filter(t=>!mt.some(a=>(CH[a][t]??1)>1));
-  const only=S.prefs.ownedOnly&&own.ok.size,onTeam=new Set(mons.map(m=>m.name));
-  const pool=[...DX.values()].filter(d=>(only?own.ok.has(d.name):d.fe&&!d.lg)&&!onTeam.has(d.name));
-  sugList=pool.map(d=>{let s=0;const rs=[],im=[],cv=[],wk=[];const ab=bestDefAb(d);
-    TYPES.forEach(t=>{if(weak[t]<=0)return;const v=defMult(t,{types:d.types,ability:ab});if(v===0){s+=weak[t]*1.5;im.push(t)}else if(v<1){s+=weak[t];rs.push(t)}else if(v>1){s-=weak[t];wk.push(t)}});
-    gaps.forEach(t=>{if(d.types.some(a=>(CH[a][t]??1)>1)){s+=.8;cv.push(t)}});
-    s+=ST.reduce((a,k)=>a+d.base[k],0)/120;
-    return{d,s,rs,im,cv,wk,ab}}).sort((a,b)=>b.s-a.s).slice(0,8);
-  const wt=TYPES.filter(t=>weak[t]>0).sort((a,b)=>weak[b]-weak[a]);
-  $('sugSub').textContent=(S.prefs.ownedOnly&&!own.ok.size?'Save your Pokémon in the My Pokémon tab to limit these to what you own. ':'')+(mons.length?`Ranked by how well they cover your team's weak spots${wt.length?` (${wt.map(t=>`${t} ×${weak[t]}`).join(', ')})`:''} and the types your moves can't hit hard${gaps.length?` (${gaps.join(', ')})`:''}, plus overall stats.`:'Add Pokémon to your team to get suggestions that patch its weak spots.')+(only?' Only Pokémon you own are shown.':' Fully evolved, non-legendary Pokémon.');
-  const full=S.team.every(m=>sp(m.species)),tgt=full?sp(cur().species)?.name:null;
-  $('sugs').innerHTML=sugList.length?sugList.map((r,i)=>`<div class="panel sug"><b>${esc(r.d.name)}</b><span class="chips">${r.d.types.map(chip).join('')}</span><ul>${r.im.length?`<li>Immune to ${r.im.join(', ')}${r.ab&&IMMUNE[r.ab]?` (${esc(r.ab)})`:''}</li>`:''}${r.rs.length?`<li>Resists ${r.rs.join(', ')}</li>`:''}${r.cv.length?`<li>STAB hits ${r.cv.join(', ')} super effectively</li>`:''}${r.wk.length?`<li class="badt">Also weak to ${r.wk.join(', ')}</li>`:''}${!r.im.length&&!r.rs.length&&!r.cv.length?`<li>Strong stats (${ST.reduce((a,k)=>a+r.d.base[k],0)} total); patches no weak spot</li>`:''}</ul><button type="button" data-sug="${i}">${full?`Replace ${esc(tgt)}`:'Add and optimize'}</button></div>`).join(''):'<p class="note">No matches. Save more Pokémon in My Pokémon, or untick "Only use my Pokémon".</p>';
-}
-$('sugs').addEventListener('click',e=>{const i=e.target.dataset.sug;if(i==null)return;snap();let slot=S.team.findIndex(m=>!sp(m.species));if(slot<0)slot=S.sel;const nm=sugList[+i].d.name,bx=S.box.filter(x=>x.species===nm).sort((a,c)=>ivSum(c)-ivSum(a))[0];const b=bx?fromBox(bx):blank();if(!bx){b.species=nm;b.lv=S.team[slot].lv||50}b.role='Auto';S.team[slot]=b;S.sel=slot;optimizeMember(slot);save();drawAll();changed();$('editor').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
-// ---------- my Pokémon ----------
-let buildMsg='';
-const ivSum=b=>ST.reduce((a,s)=>a+b.iv[s],0);
+// ---------- my Pokémon: helpers ----------
 const zero=()=>({hp:0,atk:0,def:0,spa:0,spd:0,spe:0}),full=()=>({hp:31,atk:31,def:31,spa:31,spd:31,spe:31});
+const pct=x=>Math.round(x*100)+'%';
+const an=w=>/^[aeiou]/i.test(w||'')?'an':'a';
+const rate=x=>Math.round(x*100);
 const EXTRA_AB=['Competitive','Gale Wings','Protean','Magician','Bulletproof','Pickpocket','Strong Jaw','Tough Claws','Pixilate','Aerilate','Refrigerate','Fur Coat','Gooey','Sweet Veil','Cheek Pouch','Overcoat','Mega Launcher','Grass Pelt','Symbiosis','Flower Veil','Aroma Veil'];
 const ALLAB=[...new Set([...[...DX.values()].flatMap(d=>d.abilities),...EXTRA_AB])].sort((a,b)=>b.length-a.length);
 const canonAb=s=>{const k=idn(s);return k?ALLAB.find(a=>idn(a)===k)||String(s).trim():''};
-function finalsOf(d,depth=0){const ev=d.evos.map(sp).filter(Boolean);return!ev.length||depth>3?[d]:[...new Map(ev.flatMap(e=>finalsOf(e,depth+1)).map(x=>[x.name,x])).values()]}
-function familyOf(d){let r=d;for(let i=0;i<3;i++){const p=[...DX.values()].find(x=>x.evos.includes(r.name));if(!p)break;r=p}return new Set(finalsOf(r).map(x=>x.name))}
-
-// grade an owned or caught Pokémon for the best role of its final form
-const ROLEW={'Physical sweeper':{atk:3,spe:3,hp:1,def:1,spd:1,spa:0},'Special sweeper':{spa:3,spe:3,hp:1,def:1,spd:1,atk:0},'Mixed attacker':{atk:2,spa:2,spe:3,hp:1,def:.5,spd:.5},'Bulky physical attacker':{atk:3,hp:3,def:1.5,spd:1.5,spe:.5,spa:0},'Bulky special attacker':{spa:3,hp:3,def:1.5,spd:1.5,spe:.5,atk:0},'Physical wall':{hp:3,def:3,spd:1.5,atk:.5,spa:.5,spe:.5},'Special wall':{hp:3,spd:3,def:1.5,atk:.5,spa:.5,spe:.5}};
-function grade(bx){
-  const d=sp(bx.species);if(!d)return null;let best=null;
-  for(const f of finalsOf(d)){
-    const role=roleFor(f,{iv:full(),lockNat:false}),W=Object.assign({},ROLEW[role]);
-    if(role.includes('wall')){const dump=f.base.atk<f.base.spa?'atk':'spa';W[dump]=0}
-    let rl=role;if(f.name==='Ditto'){Object.assign(W,{hp:3,spe:2,atk:0,def:1,spa:0,spd:1});rl='Transform copycat'}
-    const sw=ST.reduce((a,s)=>a+W[s],0),ivP=ST.reduce((a,s)=>a+W[s]*bx.iv[s]/31,0)/sw*60;
-    const n=NAT.find(x=>x[0]===bx.nature);let natP=10,natTxt='neutral';
-    if(n&&n[1]){natP=Math.max(0,Math.min(25,10+5*(W[n[1]]-W[n[2]])));natTxt=W[n[1]]>W[n[2]]?`raises ${SL[n[1]]}${W[n[2]]===0?`, lowers unused ${SL[n[2]]}`:''}`:W[n[1]]<W[n[2]]?`lowers ${SL[n[2]]}, which matters more`:'trades two stats that matter equally'}
-    else if(!bx.nature){natP=10;natTxt='not set'}
-    const sc=a=>(ABS[a]??2)*(role.includes('wall')&&DEFAB.has(a)?2:1),abs=f.abilities.map(sc),mx=Math.max(...abs),mn=Math.min(...abs);
-    const ab=bx.ability?canonAb(bx.ability):'';const abP=!ab?7.5:mx===mn?15:Math.max(0,Math.min(15,(sc(ab)-mn)/(mx-mn)*15));
-    const tot=Math.round(ivP+natP+abP);
-    if(!best||tot>best.tot)best={tot,role:rl,final:f.name,ivP:Math.round(ivP),natP:Math.round(natP),abP:Math.round(abP),natTxt,keys:ST.filter(s=>W[s]>=3),W};
-  }
-  return best;
-}
-
-function fromBox(bx,evolveTo){
-  const m=blank();m.species=evolveTo||bx.species;if(evolveTo&&evolveTo!==bx.species)m.evolveFrom=bx.species;
-  m.lv=bx.lv||50;m.iv=Object.assign(full(),bx.iv);m.boxId=bx.id;m.role='Auto';
-  if(bx.ev)m.ev=Object.assign(zero(),bx.ev);if(bx.item)m.item=bx.item;if(bx.moves&&bx.moves.length)m.moves=[...bx.moves,'','','',''].slice(0,4);
-  if(bx.nature){m.nature=bx.nature;m.lockNat=true}
-  if(bx.ability){m.ability=canonAb(bx.ability);m.lockAb=true}
-  return m;
-}
+const rootName=n=>{const d=sp(n);return d?ENGINE.rootOf(d).name:n};
+const boxById=id=>S.box.find(b=>b.id===id);
+const nameOf=b=>b?(b.note||b.species):'';
+// tutor moves that PokeMMO now sells as TMs
+const TM_NOW=new Set(['Mud-Slap','Psybeam','Confuse Ray','Poison Tail','Metal Claw','Swift','Icy Wind','Air Cutter','Night Shade','Foul Play','Seed Bomb','Iron Head','Gunk Shot','Iron Defense','Drill Run','Trick','Tailwind','Hyper Voice','Heat Wave','Earth Power','Outrage','Draco Meteor','Fire Punch','Ice Punch','Thunder Punch','Zen Headbutt','Helping Hand','Low Kick','Acid Spray','Headbutt','Self-Destruct','Superpower','Charge','Haze','Spite','Gravity','Knock Off','Bug Bite','Super Fang','Vacuum Wave','Uproar','Endeavor','Pain Split','Feather Dance','Metal Sound','Electroweb','Sing','Heal Block','Sky Attack','Comet Punch','Storm Throw','Ancient Power','Discharge','Dual Chop','Fake Out','Magnet Bomb','Poison Fang','Night Slash','Shadow Punch','Petal Dance','Sheer Cold','Double Hit','Circle Throw','Ominous Wind']);
+const srcTxt=(n,l,known)=>known?'already knows it':l==='L'?'level up':l==='M'?'TM':l==='T'?(TM_NOW.has(n)?'TM':'move tutor'):l==='O'?'level up in older games':l==='E'?'egg move':'';
+const evTxt=ev=>ST.filter(s=>ev&&ev[s]).map(s=>`${ev[s]} ${SL[s]}`).join(' / ')||'none';
 
 // ----- paste parser: "Nick (Species) Lv50 Jolly Ability 31/31/31/31/31/31 EVs 0/252/0/0/4/252 @ Item | Move, Move"
 const six=/(\d{1,3})\s*[\/,\s]\s*(\d{1,3})\s*[\/,\s]\s*(\d{1,3})\s*[\/,\s]\s*(\d{1,3})\s*[\/,\s]\s*(\d{1,3})\s*[\/,\s]\s*(\d{1,3})/;
@@ -784,7 +686,232 @@ Muk Lv49 Lonely Sticky Hold 8/22/6/15/15/29 EVs 252/0/0/0/252/0 | Sludge, Mud Bo
 Jigglypuff Lv5 Relaxed Competitive 31/8/26/13/19/0 | Tackle, Defense Curl, Echoed Voice, Pound
 Slowpoke Lv33 Serious Own Tempo 24/22/8/30/23/1 | Amnesia, Surf, Rest, Slack Off`;
 
-// ----- form -----
+
+
+// ---------- the optimizer: runs in a worker, or on this page if workers are blocked ----------
+const CKEY='pokemmo-opt-cache-v4';
+let engCache={};try{engCache=JSON.parse(localStorage.getItem(CKEY)||'{}')||{}}catch(e){engCache={}}
+if(typeof SEED_CACHE!=='undefined')for(const k in SEED_CACHE)if(!engCache[k])engCache[k]=SEED_CACHE[k];
+let cacheOrder=Object.keys(engCache);
+const touch=k=>{const i=cacheOrder.indexOf(k);if(i>=0)cacheOrder.splice(i,1);cacheOrder.push(k)};
+function saveCache(){
+  while(cacheOrder.length>360){delete engCache[cacheOrder.shift()]}
+  for(let tries=0;tries<4;tries++){try{const o={};cacheOrder.forEach(k=>{if(engCache[k])o[k]=engCache[k]});localStorage.setItem(CKEY,JSON.stringify(o));return}catch(e){cacheOrder.splice(0,Math.ceil(cacheOrder.length/3)).forEach(k=>delete engCache[k])}}
+}
+const heavy=r=>{const o=Object.assign({},r);delete o.c;delete o.kinds;delete o.spec;delete o.arr;return o};
+const lite=r=>{if(!r)return r;const o=heavy(r);delete o.arr0;delete o.arrH;return o};
+let wk=null,wkFail=false,reqN=0;const pend=new Map();
+function getWorker(){
+  if(wk||wkFail)return wk;
+  try{
+    wk=new Worker('worker.js');
+    wk.onmessage=e=>{const m=e.data,p=pend.get(m.id);if(!p)return;if(m.type==='progress')p.prog(m.m);else{pend.delete(m.id);if(m.type==='error')p.rej(new Error(m.msg));else p.res(m.R)}};
+    wk.onerror=e=>{if(e&&e.preventDefault)e.preventDefault();wkFail=true;try{wk.terminate()}catch(x){}wk=null;const ps=[...pend.values()];pend.clear();ps.forEach(p=>p.local())};
+  }catch(e){wkFail=true;wk=null}
+  return wk;
+}
+let localTok=null;
+function callEngine(type,P,prog){
+  return new Promise((res,rej)=>{
+    const id=++reqN;prog=prog||(()=>{});
+    const local=async()=>{const tok={};localTok=tok;
+      try{
+        if(type==='one'){res(lite(ENGINE.optimizeOne(P)));return}
+        const tick=()=>new Promise((ok,no)=>setTimeout(()=>tok.dead?no(new Error('cancelled')):ok(),0));
+        const R=await ENGINE.run(P,m=>{if(m.val)m.val=ENGINE.pack(heavy(m.val));if(m.team)m.team=m.team.map(lite);prog(m)},tick);
+        res(Object.assign({},R,{options:R.options.map(lite),team:R.team.map(lite),catchList:R.catchList.map(lite),fresh:null}));
+      }catch(e){if(tok.dead)res(null);else rej(e)}};
+    const w=getWorker();
+    if(!w){setTimeout(local,0);return}
+    pend.set(id,{res,rej,prog,local});
+    w.postMessage({id,type,P});
+  });
+}
+function stopEngine(){
+  if(wk&&pend.size){try{wk.terminate()}catch(e){}wk=null;const ps=[...pend.values()];pend.clear();ps.forEach(p=>p.res(null))}
+  if(localTok)localTok.dead=true;
+}
+
+// what the engine needs from the page
+function engineInput(opts){
+  opts=opts||{};
+  const pr=S.prefs,auto=opts.auto??(pr.auto!==false);
+  const fixed=[];
+  S.team.forEach((m,i)=>{if(!sp(m.species))return;if(m.custom||!auto)fixed.push({species:m.species,nature:m.nature,ability:m.ability,item:m.item,ev:m.ev,iv:m.iv,moves:m.moves.filter(Boolean),slot:i,boxId:m.boxId&&boxById(m.boxId)?m.boxId:null})});
+  const box=S.box.filter(b=>sp(b.species)&&!(opts.skip&&opts.skip===b.id)).map(b=>({id:b.id,species:b.species,nature:b.nature,ability:b.ability,iv:b.iv,moves:b.moves||[],item:b.item||'',lock:auto&&!!b.lock}));
+  if(opts.extra)box.push(opts.extra);
+  return{goal:pr.goal,metroPlay:+pr.metroPlay,metronome:!!pr.metronome,ditto:auto&&!!pr.ditto,box,fixed,fill:auto,cache:Object.assign({},engCache)};
+}
+
+// ----- status line -----
+let engBusy=false,lastProg=null;
+function drawStatus(){
+  const el=$('engNote');if(!el)return;
+  const E=S.eng,n=S.box.length;
+  let h='';
+  if(engBusy){const m=lastProg||{phase:'box',done:0,total:0};
+    const f=m.total?Math.min(1,m.done/m.total):0;
+    const what=m.phase==='box'?(m.total?`Rating your Pokémon with the battle simulator${m.name?`: ${esc(m.name)}`:''} (${Math.min(m.done+1,m.total)} of ${m.total})`:'Loading your ratings'):m.phase==='team'?`Fitting the team together${m.name?`: ${esc(m.name)}`:''}`:m.phase==='catch'?'Checking which Pokémon are worth catching':'Finishing';
+    h=`<p>${what}…</p><div class="prog"><i style="width:${(m.phase==='box'?f*.8:m.phase==='team'?.8+f*.1:.92+f*.08)*100}%"></i></div>`;
+  }else if(E&&E.err)h=`<p class="badt">The optimizer stopped with an error, so your team was not changed. ${esc(E.err)}</p>`;
+  else if(!n)h=`<p>Add your Pokémon in <a href="#box">My Pokémon</a> and the best team fills in here by itself.</p>`;
+  else if(E&&E.value!=null){
+    const auto=S.prefs.auto!==false;
+    h=`<p>${auto?`Best team from your ${n} Pokémon`:'Your team as you set it (auto-pick is off)'}: team rating <b>${rate(E.value)}</b>.${E.catch&&E.catch.length?` Worth catching: ${E.catch.slice(0,3).map(c=>`<a href="#catchT">${esc(c.species)}</a> (+${(c.gain*100).toFixed(1)})`).join(', ')}.`:''}</p>`;
+  }
+  el.innerHTML=h;
+}
+
+// ----- runs -----
+let runTimer=0,runTok=null;
+function schedule(delay){clearTimeout(runTimer);runTimer=setTimeout(()=>runEngine(),delay??350)}
+async function runEngine(opts){
+  opts=opts||{};
+  stopEngine();
+  const tok={};runTok=tok;
+  if(!S.box.length&&!S.team.some(m=>m.custom&&sp(m.species))){engBusy=false;drawStatus();return}
+  const P=engineInput(opts);
+  engBusy=true;lastProg=null;drawStatus();
+  let R=null,lastSave=Date.now();
+  try{
+    R=await callEngine('run',P,m=>{if(runTok!==tok)return;
+      if(m.val){engCache[m.key]=m.val;touch(m.key);if(Date.now()-lastSave>4000){saveCache();lastSave=Date.now()}return}
+      if(m.phase==='teamdone'){earlyTeam(m,opts);return}
+      lastProg=m;drawStatus()});
+  }catch(e){if(runTok===tok){engBusy=false;S.eng=Object.assign({},S.eng||{},{err:String(e.message||e).split('\n')[0]});drawStatus()}return}
+  if(runTok!==tok||!R)return;
+  engBusy=false;runTok=null;
+  (R.used||[]).forEach(k=>{if(engCache[k])touch(k)});saveCache();
+  applyResult(R,P,opts);
+}
+const resOf=t=>({solo:t.solo,win:t.win,fast:t.fast,good:t.good,bad:t.bad,src:t.src,metro:t.metro,tuned:!!t.tuned,sr:t.sr,goal:t.goal});
+function memberFrom(t){
+  const b=boxById(t.group),m=blank();
+  m.species=t.species;m.nature=t.nature;m.ability=t.ability;m.item=t.item||'None';
+  m.ev=Object.assign(zero(),t.ev);m.iv=b?Object.assign(full(),b.iv):full();m.moves=[...t.moves,'','','',''].slice(0,4);
+  m.lv=S.prefs.goal==='pvp'?50:Math.max(50,b&&b.lv||50);
+  m.boxId=b?b.id:null;m.from=t.from||t.species;m.res=resOf(t);
+  return m;
+}
+function placeTeam(team){
+  const keep=new Set();
+  S.team.forEach((m,i)=>{if(m.custom&&sp(m.species))keep.add(i)});
+  team.filter(t=>t.fixed&&t.slot!=null).forEach(t=>{const m=S.team[t.slot];if(m){m.res=resOf(t);keep.add(t.slot)}});
+  const next=S.team.map((m,i)=>keep.has(i)?m:null);
+  const rest=team.filter(t=>!t.fixed);
+  const left=[];
+  rest.forEach(t=>{const i=S.team.findIndex((m,j)=>!next[j]&&m.boxId&&m.boxId===t.group);if(i>=0)next[i]=memberFrom(t);else left.push(t)});
+  left.forEach(t=>{const i=next.findIndex(x=>!x);if(i>=0)next[i]=memberFrom(t)});
+  for(let i=0;i<6;i++)if(!next[i])next[i]=blank();
+  const before=JSON.stringify(S.team.map(m=>[m.species,m.moves,m.item,m.ev]));
+  S.team=next;
+  if(JSON.stringify(S.team.map(m=>[m.species,m.moves,m.item,m.ev]))!==before)hist.length=0;
+}
+// the team is ready before the catch list: show it straight away
+function earlyTeam(m,opts){
+  const auto=opts.auto??(S.prefs.auto!==false);
+  if(auto&&S.box.length)placeTeam(m.team);
+  else m.team.filter(t=>t.fixed&&t.slot!=null).forEach(t=>{const x=S.team[t.slot];if(x)x.res=resOf(t)});
+  S.eng=Object.assign({},S.eng||{},{v:4,value:m.value,team:m.team.map(t=>t.group)});
+  drawTeam();drawEditor();drawMatrix();drawTools();
+}
+function applyResult(R,P,opts){
+  const best={};
+  for(const o of R.options){const b=best[o.group];if(!b||o.solo>b.solo)best[o.group]={species:o.species,from:o.from,solo:o.solo,win:o.win,fast:o.fast,nature:o.nature,ability:o.ability,item:o.item,ev:o.ev,moves:o.moves,src:o.src,good:o.good,bad:o.bad,metro:o.metro}}
+  S.eng={v:4,goal:R.goal,metroPlay:P.metroPlay,metronome:P.metronome,value:R.value,n:R.opponents,at:Date.now(),best,better:R.better,
+    catch:R.catchList.map(c=>({species:c.species,base:c.base,types:c.types,gain:c.gain,replaces:c.replaces,replacesGroup:c.replacesGroup,nature:c.nature,ability:c.ability,item:c.item,ev:c.ev,moves:c.moves,src:c.src,solo:c.solo,win:c.win,good:c.good,bad:c.bad})),
+    team:R.team.map(t=>t.group)};
+  const auto=opts.auto??(S.prefs.auto!==false);
+  if(auto&&S.box.length)placeTeam(R.team);
+  else R.team.filter(t=>t.fixed&&t.slot!=null).forEach(t=>{const m=S.team[t.slot];if(m)m.res=resOf(t)});
+  S.sel=Math.min(S.sel,5);
+  save();drawAll();if(!$('boxView').hidden)drawBox();
+}
+
+// ----- settings -----
+function drawSetup(){const PR=S.prefs;
+  $('goal').value=PR.goal;$('metroPlay').value=String(PR.metroPlay);if(!$('metroPlay').value){PR.metroPlay=.25;$('metroPlay').value='0.25'}
+  $('autoTeam').checked=PR.auto!==false;$('metroOn').checked=!!PR.metronome;$('dittoOn').checked=!!PR.ditto;$('buildNow').hidden=PR.auto!==false}
+drawSetup();
+const prefChanged=()=>{save();drawTeam();drawStatus();schedule(150)};
+$('goal').addEventListener('change',()=>{S.prefs.goal=$('goal').value;prefChanged()});
+$('metroPlay').addEventListener('change',()=>{S.prefs.metroPlay=+$('metroPlay').value;prefChanged()});
+$('metroOn').addEventListener('change',()=>{S.prefs.metronome=$('metroOn').checked;prefChanged()});
+$('dittoOn').addEventListener('change',()=>{S.prefs.ditto=$('dittoOn').checked;prefChanged()});
+$('autoTeam').addEventListener('change',()=>{S.prefs.auto=$('autoTeam').checked;$('buildNow').hidden=S.prefs.auto;prefChanged()});
+
+$('buildNow').addEventListener('click',()=>{snap();runEngine({auto:true})});
+
+// ----- locks on team slots -----
+function slotLocked(m){if(!sp(m.species))return false;if(m.custom)return true;const b=m.boxId&&boxById(m.boxId);return!!(b&&b.lock)}
+$('team').addEventListener('click',e=>{const t=e.target.closest('.lk');if(!t)return;const m=S.team[+t.dataset.lk];if(!m||!sp(m.species))return;
+  const b=m.boxId&&boxById(m.boxId);
+  if(slotLocked(m)){m.custom=false;if(b)b.lock=false}
+  else if(b)b.lock=true;else m.custom=true;
+  save();drawTeam();drawEditor();schedule(100)});
+
+// ----- why panel and per-Pokémon tools -----
+function whyHtml(m){
+  const d=sp(m.species);if(!d)return'<p>Choose a Pokémon for this slot, or leave it empty and let auto-pick fill it.</p>';
+  const r=m.res,b=m.boxId&&boxById(m.boxId),h=[];
+  if(r&&r.solo!=null){
+    h.push(`<p><b>Battle rating ${rate(r.solo)}</b>: wins ${pct(r.win)} of 1-on-1 battles against the ${S.eng&&S.eng.n||320} most used opponents at level 50 and moves first against ${pct(r.fast)} of them.</p>`);
+    if(r.good&&r.good.length)h.push(`<p class="good">Beats ${r.good.map(esc).join(', ')}.</p>`);
+    if(r.bad&&r.bad.length)h.push(`<p class="badt">Struggles with ${r.bad.map(esc).join(', ')}.</p>`);
+  }else if(engBusy)h.push('<p>Rating this set…</p>');
+  const known=new Set((b&&b.moves||[]).map(idn));
+  const mv=m.moves.filter(Boolean);
+  if(mv.length)h.push(`<p>Moves: ${mv.map(n=>{const x=mvOf(n);const l=d.src.get(x?x.name:n);const t=srcTxt(x?x.name:n,l,known.has(idn(n)));return`${esc(n)}${t?` <span class="note">(${t})</span>`:x&&!d.learn.has(x.name)?' <span class="badt">(can\'t learn)</span>':''}`}).join(', ')}.</p>`);
+  if(mv.includes('Metronome'))h.push(`<p>Metronome calls a random move. The set is rated for using it ${({0.1:'in about 1 battle in 10',0.25:'in about 1 battle in 4',0.5:'in about half your battles',1:'every battle'})[+S.prefs.metroPlay]||'sometimes'}, with the other moves for the rest; change that in the settings above.</p>`);
+  if(b){
+    if(m.from&&m.from!==b.species||b.species!==m.species)h.push(`<p><b>Evolve first:</b> your ${esc(nameOf(b))} into ${esc(m.species)}.</p>`);
+    const cur=b.ev||zero();
+    if(idn(m.species)==='ditto')h.push(`<p>Only HP counts for Ditto: Transform copies every other stat from the target.${(cur.hp||0)<252?` Train HP EVs to 252 (it has ${cur.hp||0}).`:''}</p>`);
+    else if(ST.some(s=>(cur[s]||0)!==(m.ev[s]||0)))h.push(`<p>EVs to train: ${evTxt(m.ev)}. It has ${evTxt(cur)} now.</p>`);
+    if(b.item!==undefined&&m.item&&m.item!=='None'&&idn(b.item)!==idn(m.item))h.push(`<p>Item: give it ${esc(m.item)}${b.item?` (it holds ${esc(b.item)} now)`:''}.</p>`);
+    if(S.prefs.goal==='pvp'&&b.lv!==50)h.push(`<p class="note">PvP battles set every Pokémon to level 50, so it's rated at 50 (yours is level ${b.lv}).</p>`);
+  }
+  if(m.custom)h.push(`<p class="note">You changed this Pokémon, so the optimizer keeps it exactly as it is and builds the rest of the team around it.</p><button type="button" class="ghost" id="unCustom">Let the optimizer choose this slot</button>`);
+  else if(b&&b.lock)h.push(`<p class="note">Locked on your team. The optimizer picks its moves, item and EVs.</p>`);
+  else if(b)h.push(`<p class="note">Picked by auto-pick from your Pokémon. Lock it to keep it, or change anything to set it yourself.</p>`);
+  return h.join('');
+}
+$('why').addEventListener('click',e=>{if(e.target.id!=='unCustom')return;const m=cur();m.custom=false;const b=m.boxId&&boxById(m.boxId);if(b)b.lock=false;save();drawTeam();drawEditor();schedule(100)});
+$('lockNat').addEventListener('change',()=>{const m=cur();m.lockNat=m.lockAb=$('lockNat').checked;save()});
+$('optOne').addEventListener('click',async()=>{
+  const i=S.sel,m=S.team[i];if(!sp(m.species))return;
+  $('optOne').disabled=true;$('optOne').textContent='Optimizing…';
+  const b=m.boxId&&boxById(m.boxId);
+  const mates=S.team.filter((x,j)=>j!==i&&sp(x.species)).map(x=>({species:x.species,nature:x.nature,ability:x.ability,item:x.item,ev:x.ev,iv:x.iv,moves:x.moves}));
+  const lockNat=!!m.lockNat||!!b;
+  let r=null;try{r=await callEngine('one',{goal:S.prefs.goal,metroPlay:+S.prefs.metroPlay,metronome:!!S.prefs.metronome,member:{species:m.species,nature:m.nature,ability:m.ability,iv:m.iv,item:m.item,known:b?b.moves:[],lockNat,lockAb:lockNat&&!!m.ability},mates})}catch(e){}
+  $('optOne').disabled=false;$('optOne').textContent='Optimize this Pokémon';
+  if(!r)return;
+  snap();Object.assign(m,{nature:r.nature,ability:r.ability,item:r.item,ev:Object.assign(zero(),r.ev),moves:[...r.moves,'','','',''].slice(0,4),custom:true,res:resOf(r)});
+  save();drawAll();schedule(300);
+});
+
+// ----- what to catch next -----
+function catchCard(c,i){
+  const d=sp(c.species);
+  const base=c.base&&c.base!==c.species?`<span class="note"> catch ${esc(c.base)} and evolve it</span>`:'';
+  const rep=c.replaces?`Would replace ${esc(c.replaces)} on your team.`:'Fills an empty slot on your team.';
+  return`<div class="panel sug"><div class="bxh"><div><b>${esc(c.species)}</b>${base}</div><span class="gain" title="Team rating gain">+${(c.gain*100).toFixed(1)}</span></div><span class="chips">${d?d.types.map(chip).join(''):''}</span><span>${rep}</span>
+<ul><li>${esc(c.nature)} · ${esc(c.ability)} · ${esc(c.item)}</li><li>EVs ${evTxt(c.ev)}</li><li>${c.moves.map(esc).join(', ')}</li></ul>
+<span class="note">Rated ${rate(c.solo)} on its own with IVs of 20${c.good&&c.good.length?`. Beats ${c.good.slice(0,3).map(esc).join(', ')}`:''}.</span><button type="button" class="ghost" data-try="${i}">Try it on my team</button></div>`;
+}
+function drawCatch(){
+  const L=S.eng&&S.eng.catch||[];
+  const sub=!S.box.length?'Add your Pokémon first: suggestions depend on what you already have.':!L.length?(engBusy?'Working it out…':'Nothing to catch right now: no Pokémon in the list would make your team better.'):`Ranked by how much each would raise your team rating, using the moves a wild one can learn without breeding. Rated with IVs of 20; better IVs do better.`;
+  ['catchTList','catchB'].forEach(id=>{const el=$(id);if(!el)return;el.innerHTML=L.map(catchCard).join('')});
+  ['catchSubT','catchSubB'].forEach(id=>{const el=$(id);if(el)el.textContent=sub});
+}
+document.addEventListener('click',e=>{const i=e.target.dataset&&e.target.dataset.try;if(i==null)return;const c=S.eng&&S.eng.catch[+i];if(!c)return;
+  snap();let slot=S.team.findIndex(m=>c.replacesGroup&&m.boxId===c.replacesGroup&&!m.custom);if(slot<0)slot=S.team.findIndex(m=>!sp(m.species));if(slot<0)slot=S.team.findIndex(m=>!m.custom);if(slot<0)slot=S.sel;
+  const m=blank();Object.assign(m,{species:c.species,nature:c.nature,ability:c.ability,item:c.item,ev:Object.assign(zero(),c.ev),iv:{hp:20,atk:20,def:20,spa:20,spd:20,spe:20},moves:[...c.moves,'','','',''].slice(0,4),custom:true,lv:50,res:{solo:c.solo,win:c.win,good:c.good,bad:c.bad,fast:null}});
+  S.team[slot]=m;S.sel=slot;S.edited=true;save();location.hash='#team';drawAll();schedule(200)});
+
+// ---------- My Pokémon tab ----------
 let bxEdit=null,bxUndo=null;
 $('bxNat').innerHTML='<option value="">Not set</option>'+NAT.map(n=>`<option value="${n[0]}">${n[0]}${n[1]?` (+${SL[n[1]]} −${SL[n[2]]})`:''}</option>`).join('');
 $('bxIv').innerHTML=ST.map(s=>`<label>${SL[s]}<input id="bxIv-${s}" type="number" min="0" max="31" inputmode="numeric" value="31"></label>`).join('');
@@ -795,24 +922,26 @@ function bxForm(b){
   $('bxSp').value=b?b.species:'';bxAbs();$('bxAb').value=b?b.ability:'';$('bxNat').value=b?b.nature:'';$('bxLv').value=b?b.lv:50;$('bxNote').value=b?b.note:'';$('bxIt').value=b?b.item||'':'';
   ST.forEach(s=>{$('bxIv-'+s).value=b?b.iv[s]:31;$('bxEv-'+s).value=b&&b.ev?b.ev[s]:0});
   [0,1,2,3].forEach(i=>$('bxM'+i).value=b&&b.moves?b.moves[i]||'':'');
-  $('bxTitle').textContent=b?`Edit ${b.note||b.species}`:'Add a Pokémon or check a catch';$('bxSave').textContent=b?'Save changes':'Add to my Pokémon';$('bxCancel').hidden=!b;
+  $('bxTitle').textContent=b?`Edit ${nameOf(b)}`:'Add a Pokémon or check a catch';$('bxSave').textContent=b?'Save changes':'Add to my Pokémon';$('bxCancel').hidden=!b;
 }
 function readForm(){
   const d=sp($('bxSp').value);if(!d)return null;
   const iv={},ev={};ST.forEach(s=>{iv[s]=Math.max(0,Math.min(31,Math.round(+$('bxIv-'+s).value||0)));ev[s]=Math.max(0,Math.min(252,Math.round(+$('bxEv-'+s).value||0)))});
-  return{id:bxEdit||newId(),species:d.name,nature:$('bxNat').value,ability:canonAb($('bxAb').value),lv:Math.max(1,Math.min(100,Math.round(+$('bxLv').value||50))),note:$('bxNote').value.trim(),iv,ev,item:$('bxIt').value.trim(),moves:[0,1,2,3].map(i=>$('bxM'+i).value.trim()).filter(Boolean).map(s=>mvOf(s)?.name||s)};
+  const old=bxEdit&&boxById(bxEdit);
+  return{id:bxEdit||newId(),species:d.name,nature:$('bxNat').value,ability:canonAb($('bxAb').value),lv:Math.max(1,Math.min(100,Math.round(+$('bxLv').value||50))),note:$('bxNote').value.trim(),iv,ev,item:$('bxIt').value.trim(),moves:[0,1,2,3].map(i=>$('bxM'+i).value.trim()).filter(Boolean).map(s=>mvOf(s)?.name||s),lock:!!(old&&old.lock)};
 }
+const boxChanged=()=>{save();drawBox();schedule()};
 $('bxSave').addEventListener('click',()=>{
   const e=readForm();if(!e){$('bxMsg').textContent='Type a Pokémon name from the list first.';$('bxSp').focus();return}
   if(bxEdit){const i=S.box.findIndex(b=>b.id===bxEdit);if(i>=0)S.box[i]=e}else S.box.unshift(e);
-  $('bxMsg').textContent=`${bxEdit?'Saved':'Added'} ${e.note||e.species}.`;bxEdit=null;bxForm(null);$('ckOut').hidden=true;save();drawBox();$('bxSp').focus();
+  $('bxMsg').textContent=`${bxEdit?'Saved':'Added'} ${nameOf(e)}.`;bxEdit=null;bxForm(null);$('ckOut').hidden=true;boxChanged();$('bxSp').focus();
 });
 $('bxCancel').addEventListener('click',()=>{bxEdit=null;bxForm(null);$('bxMsg').textContent='';$('ckOut').hidden=true});
 $('bxPasteBtn').addEventListener('click',()=>{
   let lines=$('bxPaste').value.split(/\n/).map(s=>s.trim()).filter(Boolean);
   if(lines.length===1&&!/\d/.test(lines[0]))lines=lines[0].split(',').map(s=>s.trim()).filter(Boolean);
   const ok=[],bad=[];lines.forEach(l=>{const e=parseLine(l);e?ok.push(e):bad.push(l)});
-  S.box.unshift(...ok);save();drawBox();
+  S.box.unshift(...ok);boxChanged();
   $('bxPasteMsg').textContent=`Added ${ok.length} Pokémon.${bad.length?` Couldn't read: ${bad.join('; ')}.`:''}`;
   $('bxPaste').value=bad.join('\n');
 });
@@ -820,83 +949,71 @@ $('bxCopy').addEventListener('click',async()=>{const txt=S.box.map(lineOf).join(
 $('bxQ').addEventListener('input',drawBox);$('bxSort').addEventListener('change',drawBox);
 
 function drawBox(){
-  const q=$('bxQ').value.trim().toLowerCase(),sort=$('bxSort').value;
-  let list=S.box.map((b,i)=>({b,i,g:grade(b)})).filter(({b})=>!q||(b.species+' '+b.note+' '+b.nature+' '+(sp(b.species)?.types.join(' ')||'')).toLowerCase().includes(q));
-  if(sort==='grade')list.sort((x,y)=>(y.g?.tot??-1)-(x.g?.tot??-1));else if(sort==='name')list.sort((x,y)=>x.b.species.localeCompare(y.b.species));
+  const q=$('bxQ').value.trim().toLowerCase(),sort=$('bxSort').value,E=S.eng||{},best=E.best||{},better=E.better||{};
+  const onTeam=new Set(S.team.map(m=>m.boxId).filter(Boolean));
+  let list=S.box.map((b,i)=>({b,i,g:best[b.id]})).filter(({b})=>!q||(b.species+' '+b.note+' '+b.nature+' '+(sp(b.species)?.types.join(' ')||'')).toLowerCase().includes(q));
+  if(sort==='grade')list.sort((x,y)=>(y.g?.solo??-1)-(x.g?.solo??-1));else if(sort==='name')list.sort((x,y)=>x.b.species.localeCompare(y.b.species));
   $('bxCount').innerHTML=S.box.length?`${S.box.length} Pokémon saved${q?`, ${list.length} match`:''}.${bxUndo?' <button type="button" class="ghost" id="bxUndoBtn">Undo remove</button>':''}`:'Nothing saved yet. Add your Pokémon above, one at a time or as a pasted list.';
-  $('bxList').innerHTML=list.map(({b,g})=>{const d=sp(b.species);const evo=g&&g.final!==b.species?` as ${esc(g.final)}`:'';
-    return`<div class="panel bx"><div class="bxh"><div><b>${esc(b.note||b.species)}</b>${b.note?`<span class="note"> ${esc(b.species)}</span>`:''}</div>${g?`<span class="gr" style="--g:${g.tot}">${g.tot}</span>`:''}</div><span class="chips">${d?d.types.map(chip).join(''):''}</span><span>${esc(b.nature||'Nature not set')} · ${esc(b.ability||'Ability not set')} · Lv ${b.lv}${b.item?` · ${esc(b.item)}`:''}</span>${g?`<span class="note">Grade${evo}, ${esc(g.role.toLowerCase())}</span>`:''}<div class="ivr">${ST.map(s=>`<span class="${b.iv[s]<20&&g&&g.W[s]>=3?'lo':g&&g.W[s]>=3?'key':''}">${SL[s]}<br>${b.iv[s]}</span>`).join('')}</div>${b.moves&&b.moves.length?`<span class="note">${b.moves.map(esc).join(' · ')}</span>`:''}<div class="btns"><button type="button" data-team="${esc(b.id)}">Add to team</button><button type="button" class="ghost" data-edit="${esc(b.id)}">Edit</button><button type="button" class="ghost" data-rm="${esc(b.id)}">Remove</button></div></div>`}).join('');
-  $('bxUndoBtn')?.addEventListener('click',()=>{if(!bxUndo)return;S.box.splice(Math.min(bxUndo.i,S.box.length),0,bxUndo.b);bxUndo=null;save();drawBox()});
+  $('bxList').innerHTML=list.map(({b,g})=>{const d=sp(b.species);const evo=g&&g.species!==b.species?` as ${esc(g.species)}`:'';const bt=better[b.id];
+    const key=new Set(g?(idn(g.species)==='ditto'?['hp']:ST.filter(s=>(g.ev[s]||0)>=100)):[]);
+    const tm=S.team.find(m=>m.boxId===b.id);
+    const tags=[tm?`<span class="tag on">On your team${tm.species!==b.species?` as ${esc(tm.species)}`:''}</span>`:'',b.lock?'<span class="tag lock">Locked</span>':'',bt?'<span class="tag up">Catch a better one</span>':''].join('');
+    return`<div class="panel bx"><div class="bxh"><div><b>${esc(nameOf(b))}</b>${b.note?`<span class="note"> ${esc(b.species)}</span>`:''}</div>${g?`<span class="gr" style="--g:${Math.max(0,Math.min(100,rate(g.solo)))}" title="Battle rating${evo}">${rate(g.solo)}</span>`:`<span class="gr wait" title="Rating…">…</span>`}</div>
+<span class="chips">${d?d.types.map(chip).join(''):''}${tags}</span><span>${esc(b.nature||'Nature not set')} · ${esc(b.ability||'Ability not set')} · Lv ${b.lv}${b.item?` · ${esc(b.item)}`:''}</span>
+${g?`<span class="note">Best set${evo}: ${esc(g.item)}, ${g.moves.map(esc).join(', ')}</span>`:''}
+<div class="ivr" aria-label="IVs">${ST.map(s=>`<span class="${key.has(s)?(b.iv[s]<16?'lo':'key'):''}">${SL[s]}<br>${b.iv[s]}</span>`).join('')}</div>
+${bt?`<p class="note up">A wild ${esc(bt.base&&bt.base!==bt.species?bt.base:bt.species)} with ${an(bt.nature)} ${esc(bt.nature)} nature and IVs around 20 would rate ${rate(bt.solo)} as ${esc(bt.species)}, ${Math.round(bt.gain*100)} more than this one.</p>`:''}
+<div class="btns"><button type="button" data-lock="${b.id}" aria-pressed="${!!b.lock}" class="${b.lock?'':'ghost'}">${b.lock?'Locked on team':'Lock on team'}</button><button type="button" class="ghost" data-edit="${b.id}">Edit</button><button type="button" class="ghost" data-rm="${b.id}">Remove</button></div></div>`}).join('');
+  $('bxUndoBtn')?.addEventListener('click',()=>{if(!bxUndo)return;S.box.splice(Math.min(bxUndo.i,S.box.length),0,bxUndo.b);bxUndo=null;boxChanged()});
+  drawCatch();
 }
 $('bxList').addEventListener('click',e=>{
-  const t=e.target,id=t.dataset.team||t.dataset.edit||t.dataset.rm;if(!id)return;
+  const t=e.target.closest('button');if(!t)return;const id=t.dataset.lock||t.dataset.edit||t.dataset.rm;if(!id)return;
   const i=S.box.findIndex(b=>b.id===id),b=S.box[i];if(!b)return;
-  if(t.dataset.rm){bxUndo={b,i};S.box.splice(i,1);save();drawBox();return}
+  if(t.dataset.rm){bxUndo={b,i};S.box.splice(i,1);S.team.forEach(m=>{if(m.boxId===id&&!m.custom)m.boxId=null});boxChanged();return}
   if(t.dataset.edit){bxEdit=id;bxForm(b);$('bxMsg').textContent='';$('ckOut').hidden=true;if(b.ev&&ST.some(s=>b.ev[s])||b.item||b.note)document.querySelector('details.more').open=true;$('bxSp').scrollIntoView({block:'center'});$('bxSp').focus();return}
-  snap();let slot=S.team.findIndex(m=>!sp(m.species));if(slot<0)slot=S.sel;
-  S.team[slot]=fromBox(b);S.sel=slot;optimizeMember(slot);S.edited=true;save();location.hash='#team';drawAll();
+  b.lock=!b.lock;if(!b.lock)S.team.forEach(m=>{if(m.boxId===id)m.custom=false});
+  if(b.lock&&S.prefs.auto===false){S.prefs.auto=true;$('autoTeam').checked=true;$('buildNow').hidden=true}
+  boxChanged();
 });
 
-// ----- best team from owned Pokémon (each judged as its final evolution) -----
-function soloEval(bx){
-  const d=sp(bx.species);if(!d)return null;const ones=oppFor(50).map(()=>1);let best=null;
-  for(const f of finalsOf(d)){const m=fromBox(bx,f.name);m.lv=50;const r=optimizeM(m,{w:ones,any:false,others:[]});
-    const st=stats(m),c={b:bx,m,arr:r.arr,score:r.score,d:f,final:f.name,bst:ST.reduce((a,s)=>a+f.base[s],0),bulk:Math.min(1.5,st.hp*(st.def+st.spd)/2/20000)};if(!best||c.score>best.score)best=c}
-  return best;
-}
-function pickBest(entries,cache){
-  const bySp=new Map();
-  entries.forEach(b=>{const k=b.id+lineOf(b)+S.prefs.goal,c=cache&&cache.get(k)||soloEval(b);if(!c)return;cache&&cache.set(k,c);const o=bySp.get(c.final);if(!o||c.score>o.score)bySp.set(c.final,c)});
-  const cands=[...bySp.values()],pick=[];if(!cands.length)return pick;
-  const value=set=>{const n=set[0].arr.length;let cov=0;for(let j=0;j<n;j++){let mx=0;for(const c of set)if(c.arr[j]>mx)mx=c.arr[j];cov+=mx}cov/=n;
-    let pen=0;TYPES.forEach(t=>{const w=set.reduce((a,c)=>{const v=defMult(t,{types:c.d.types,ability:c.m.ability});return a+(v>1?1:v<1?-1:0)},0);if(w>0)pen+=w});
-    const avg=k=>set.reduce((a,c)=>a+c[k],0)/set.length;return cov+.5*avg('score')+.25*avg('bulk')-.03*pen+.1*avg('bst')/600};
-  while(pick.length<6&&cands.length){let bi=0,bv=-1e9;cands.forEach((c,i)=>{const v=value([...pick,c]);if(v>bv){bv=v;bi=i}});pick.push(cands.splice(bi,1)[0])}
-  return pick;
-}
-const soloCache=new Map();
-function bestTeam(silent){
-  if(!S.box.length){location.hash='#box';$('bxMsg').textContent='Save some of your Pokémon first, then build a team from them.';return}
-  const pick=pickBest(S.box,soloCache);
-  if(!silent)snap();
-  S.team=[...pick.map(c=>{const m=fromBox(c.b,c.final);m.lv=S.prefs.goal==='pvp'?50:Math.max(50,c.b.lv||50);return m}),...Array(6).fill(0).map(blank)].slice(0,6);S.sel=0;
-  S.team.forEach((m,i)=>optimizeMember(i));S.team.forEach((m,i)=>optimizeMember(i));
-  S.edited=true;save();
-  const evo=pick.filter(c=>c.final!==c.b.species);
-  buildMsg=`Built from your ${S.box.length} saved Pokémon: ${pick.map(c=>esc(c.b.note||c.b.species)).join(', ')}. Each keeps its own nature and IVs.${evo.length?` Evolve first: ${evo.map(c=>`${esc(c.b.note||c.b.species)} into ${esc(c.final)}`).join(', ')}.`:''} <a href="#box">Edit my Pokémon</a>`;
-  if(!silent){location.hash='#team';drawAll()}
-}
-$('bestTeam').addEventListener('click',()=>bestTeam());$('bestTeam2').addEventListener('click',()=>bestTeam());
-
 // ----- is a catch an upgrade? -----
-$('ckBtn').addEventListener('click',()=>{
+$('ckBtn').addEventListener('click',async()=>{
   const c=readForm();if(!c){$('bxMsg').textContent='Type the Pokémon you caught first.';$('bxSp').focus();return}
-  $('ckOut').hidden=false;$('ckOut').innerHTML='<p>Checking against your Pokémon…</p>';
-  setTimeout(()=>{
-    const g=grade(c),fam=familyOf(sp(c.species));
-    const mine=S.box.filter(b=>b.id!==c.id&&sp(b.species)&&[...familyOf(sp(b.species))].some(x=>fam.has(x))).map(b=>({b,g:grade(b)})).sort((x,y)=>y.g.tot-x.g.tot);
-    const top=mine[0];let h=`<div class="big">${g.tot}/100</div><p>As ${g.final===c.species?'':'a future '}<b>${esc(g.final)}</b> (${esc(g.role.toLowerCase())}): IVs ${g.ivP}/60, nature ${g.natP}/25 (${esc(g.natTxt)}), ability ${g.abP}/15. Key stats: ${g.keys.map(s=>`${SL[s]} ${c.iv[s]}`).join(', ')}.</p>`;
-    if(!top)h+=`<p class="good sum">Upgrade: you don't own any ${esc([...fam].join(' or '))} yet.</p>`;
-    else{const diff=g.tot-top.g.tot,better=ST.filter(s=>g.W[s]>=3&&c.iv[s]!==top.b.iv[s]).map(s=>`${SL[s]} ${c.iv[s]} vs ${top.b.iv[s]}`);
-      h+=diff>0?`<p class="good sum">Upgrade, ${diff} points better than your ${esc(top.b.note||top.b.species)} (${top.g.tot}).</p>`:diff===0?`<p class="sum">Same grade as your ${esc(top.b.note||top.b.species)} (${top.g.tot}).</p>`:`<p class="badt sum">Not an upgrade: your ${esc(top.b.note||top.b.species)} grades ${top.g.tot}, ${-diff} more.</p>`;
-      if(better.length)h+=`<p>Key IVs: ${esc(better.join(', '))}.${c.nature!==top.b.nature?` Nature: ${esc(c.nature||'not set')} vs ${esc(top.b.nature||'not set')}.`:''}</p>`}
-    const before=pickBest(S.box,soloCache),after=pickBest([...S.box.filter(b=>b.id!==c.id),c],soloCache);
-    const inA=after.find(x=>x.b===c);
-    if(inA){const out=before.filter(x=>!after.some(y=>y.b===x.b));h+=`<p class="good">Would make your best team as ${esc(inA.final)}${out.length?`, replacing ${out.map(x=>esc(x.b.note||x.b.species)).join(', ')}`:''}.</p>`}
-    else h+=`<p>Wouldn't make your best team right now.</p>`;
-    h+=`<div class="row" style="margin:8px 0 0"><button type="button" id="ckSave">${bxEdit?'Save changes':'Keep it: add to my Pokémon'}</button></div>`;
-    $('ckOut').innerHTML=h;$('ckSave').addEventListener('click',()=>$('bxSave').click());
-  },20);
+  $('ckOut').hidden=false;$('ckOut').innerHTML='<p>Running it through the battle simulator…</p>';$('ckBtn').disabled=true;
+  stopEngine();runTok=null;engBusy=false;
+  const P=engineInput({auto:true,skip:bxEdit,extra:Object.assign({},c,{id:'__cand',lock:false})});
+  let R=null;try{R=await callEngine('run',P,m=>{if(m.val){engCache[m.key]=m.val;touch(m.key)}else{$('ckOut').innerHTML=`<p>Running it through the battle simulator${m.name?`: ${esc(m.name)}`:''}…</p>`}})}catch(e){$('ckOut').innerHTML=`<p class="badt">The check stopped with an error: ${esc(String(e.message||e).split('\n')[0])}</p>`}
+  $('ckBtn').disabled=false;saveCache();schedule(50);
+  if(!R)return;
+  const mine=R.options.filter(o=>o.group==='__cand').sort((a,b)=>b.solo-a.solo)[0];
+  if(!mine){$('ckOut').innerHTML='<p>Could not rate this Pokémon.</p>';return}
+  const root=rootName(c.species),fam=S.box.filter(b=>b.id!==c.id&&rootName(b.species)===root);
+  const famBest=fam.map(b=>({b,g:S.eng&&S.eng.best&&S.eng.best[b.id]})).filter(x=>x.g).sort((x,y)=>y.g.solo-x.g.solo)[0];
+  let h=`<div class="big">${rate(mine.solo)}</div><p>Battle rating as ${esc(mine.species)}${mine.species!==c.species?' once evolved':''}: wins ${pct(mine.win)} of 1-on-1s. Best set: ${esc(mine.nature)} · ${esc(mine.ability)} · ${esc(mine.item)} · ${mine.moves.map(esc).join(', ')}.</p>`;
+  if(!fam.length)h+=`<p class="good sum">You don't have this family yet.</p>`;
+  else if(famBest){const diff=rate(mine.solo)-rate(famBest.g.solo);
+    h+=diff>0?`<p class="good sum">Upgrade: ${diff} points better than your ${esc(nameOf(famBest.b))} (${rate(famBest.g.solo)}).</p>`:diff===0?`<p class="sum">Same rating as your ${esc(nameOf(famBest.b))}.</p>`:`<p class="badt sum">Not an upgrade: your ${esc(nameOf(famBest.b))} rates ${rate(famBest.g.solo)}, ${-diff} more.</p>`}
+  const inT=R.team.find(t=>t.group==='__cand');
+  if(inT){const prev=new Set((S.eng&&S.eng.team)||[]);const out=[...prev].filter(g=>!R.team.some(t=>t.group===g)).map(g=>nameOf(boxById(g))).filter(Boolean);
+    const gain=S.eng&&S.eng.value!=null&&S.eng.goal===R.goal?(R.value-S.eng.value)*100:null;
+    h+=`<p class="good">It would make your best team${out.length?` in place of ${out.map(esc).join(', ')}`:''}${gain!=null&&gain>0.05?`, team rating +${gain.toFixed(1)}`:''}.</p>`}
+  else h+=`<p>It wouldn't make your best team right now.</p>`;
+  h+=`<div class="row" style="margin:8px 0 0"><button type="button" id="ckSave">${bxEdit?'Save changes':'Keep it: add to my Pokémon'}</button></div>`;
+  $('ckOut').innerHTML=h;$('ckSave').addEventListener('click',()=>$('bxSave').click());
 });
 
 // load the Pokémon from your PC screenshots the first time
-if(!S.seeded){S.seeded=true;if(!S.box.length){S.box=SEED.split('\n').map(parseLine).filter(Boolean);if(!S.edited)bestTeam(true)}save()}
+if(!S.seeded){S.seeded=true;if(!S.box.length){S.box=SEED.split('\n').map(parseLine).filter(Boolean).map((b,i)=>Object.assign(b,{id:'s'+i}))}save()}
+setTimeout(()=>{drawStatus();schedule(0)},0);
 
 // ---------- routing ----------
-function route(){const v=location.hash==='#money'?'money':location.hash==='#box'?'box':'team';$('teamView').hidden=v!=='team';$('boxView').hidden=v!=='box';$('moneyView').hidden=v!=='money';[['navTeam','team'],['navBox','box'],['navMoney','money']].forEach(([id,k])=>$(id).setAttribute('aria-current',v===k?'page':'false'));if(v==='money')drawMoney();if(v==='box')drawBox();if(v==='team')drawAll()}
+function route(){const h=location.hash,v=h==='#money'?'money':h==='#box'?'box':'team';$('teamView').hidden=v!=='team';$('boxView').hidden=v!=='box';$('moneyView').hidden=v!=='money';[['navTeam','team'],['navBox','box'],['navMoney','money']].forEach(([id,k])=>$(id).setAttribute('aria-current',v===k?'page':'false'));if(v==='money')drawMoney();if(v==='box')drawBox();if(v==='team'){drawAll();if(h==='#catchT')$('catchT').scrollIntoView()}}
 window.addEventListener('hashchange',route);
-function drawAll(){drawTeam();drawEditor();drawTools();drawMatrix();drawSugs()}
+function drawAll(){drawTeam();drawEditor();drawTools();drawMatrix();drawCatch();drawStatus()}
 drawAll();route();
+// a new version reloads the page: take back what this tab had
+{const H=window.claude?.hot;if(H&&H.ready)H.ready(d=>{if(d&&Array.isArray(d.team)&&JSON.stringify(d)!==JSON.stringify(S)){S=d;normS();save();drawSetup();drawAll();route();schedule(0)}})}
 }
 </script>
 </body>
