@@ -24,6 +24,10 @@ rep(".money-head{", """.setup{display:flex;flex-wrap:wrap;gap:8px 14px;align-ite
 .tag.on{border-color:var(--blue);color:var(--blue)}.tag.lock{background:var(--ink);color:var(--bg);border-color:var(--ink)}.tag.up{border-color:var(--good);color:var(--good)}
 .slot .tag{justify-self:start}
 .why{background:var(--bg);border-radius:12px;padding:10px 14px;font-size:15px;margin-top:10px}.why p{margin:4px 0}.why button{margin-top:6px}
+.regbar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}.regbar button{min-height:44px;padding:4px 16px;border-radius:999px;border:2px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:15px;font-weight:700;cursor:pointer}.regbar button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+#catchTList h3,#catchB h3{margin:24px 0 8px}.crows{display:grid;gap:6px;margin:8px 0}.crow{background:var(--card);border:1px solid var(--line);border-radius:12px}.crow summary,.crow.plain{display:grid;grid-template-columns:minmax(170px,1.2fr) minmax(120px,.8fr) 3fr auto;gap:4px 14px;align-items:center;min-height:44px;padding:6px 14px;font-size:14px}.crow summary{cursor:pointer;list-style:none}.crow summary::-webkit-details-marker{display:none}.crow .cn b{font-size:16px}.crow .cs b{font-size:inherit}.crow .cr{font-weight:700;text-align:right;white-space:nowrap}.crow .cb{padding:4px 14px 14px;display:grid;gap:6px;justify-items:start}.crow .cb:empty{display:none}.crow .cb ul{margin:0;padding-left:18px;font-size:14px}
+@media(max-width:700px){.crow summary,.crow.plain{grid-template-columns:1fr auto}.crow .cn{grid-column:1}.crow .cr{grid-column:2;grid-row:1}.crow .chips,.crow .cs{grid-column:1/-1}}
+.where li b{font-size:inherit}.sugs .panel{margin-top:0}
 .sugs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .where{font-size:14px;background:var(--bg);border-radius:10px;padding:8px 10px}.where .wt{font-weight:700;font-size:13px}.where ul{margin:2px 0 0;padding-left:18px}.where li{margin:2px 0}
 .sug{display:grid;gap:6px;align-content:start}.sug b{font-size:18px}.sug ul{margin:0;padding-left:18px;font-size:14px}.sug button{justify-self:start}
@@ -83,7 +87,8 @@ rep('<a href="#money" id="navMoney">Money planner</a>','<a href="#box" id="navBo
 rep('<section id="moneyView" class="band" hidden>',open(P('box.html')).read()+'<section id="moneyView" class="band" hidden>')
 rep("""    <h2 style="margin-top:36px">Team type check</h2>""","""    <h2 style="margin-top:36px" id="catchT">Worth catching next</h2>
     <p class="sub" id="catchSubT"></p>
-    <div class="sugs" id="catchTList"></div>
+    <div class="regbar" role="group" aria-label="Region"></div>
+    <div id="catchTList"></div>
     <h2 style="margin-top:36px">Team type check</h2>""")
 rep("Damage uses the Gen 5 formula with simplified rounding and can be off by a point.</p>",
     "Damage uses the Gen 5 formula with simplified rounding and can be off by a point. Ratings come from a simulator that plays expected values rather than random rolls, so treat close ratings as ties. Moves marked TM or move tutor follow PokeMMO's tutor and TM lists where known; check the tutor in game before you spend on a move.</p>")
@@ -142,13 +147,15 @@ rep("const moves=[...new Set(S.team.filter(m=>sp(m.species)).flatMap(m=>m.moves.
     "const moves=[...new Set(S.team.filter(m=>sp(m.species)).flatMap(m=>m.moves.map(mvOf).filter(x=>x&&x.cat!=='Status').map(x=>/^Hidden Power/.test(x.name)?'Normal':x.type)))];")
 
 # ---------- state ----------
+# the long catch list is worked out again after a reload: keep the snapshot small
+rep("hot?.snapshot?.(()=>S);","hot?.snapshot?.(()=>S.eng&&S.eng.catch?Object.assign({},S,{eng:Object.assign({},S.eng,{catch:S.eng.catch.slice(0,12)})}):S);")
 rep("const hist=[];","""function normS(){S.prefs=Object.assign({goal:'pvp',auto:true,metronome:true,ditto:true,metroPlay:.25,avoid:['Psychic','Dark','Fairy']},S.prefs||{});
 if(!Array.isArray(S.prefs.avoid))S.prefs.avoid=[];
 delete S.prefs.ownedOnly;
 S.box=Array.isArray(S.box)?S.box:[];
 if(S.prefs.owned){S.prefs.owned.split(/[,\\n;]/).forEach(n=>{const d=sp(n.trim());if(d&&!S.box.some(b=>b.species===d.name))S.box.push({id:'b'+Date.now().toString(36)+S.box.length,species:d.name,nature:'',ability:'',lv:50,note:'',iv:{hp:31,atk:31,def:31,spa:31,spd:31,spe:31},ev:{hp:0,atk:0,def:0,spa:0,spd:0,spe:0},item:'',moves:[]})});S.prefs.owned=''}
 S.team.forEach(m=>{delete m.role;delete m.why});
-if(S.eng&&S.eng.v!==4)S.eng=null}
+if(S.eng&&S.eng.v!==5)S.eng=null}
 normS();
 const hist=[];""")
 

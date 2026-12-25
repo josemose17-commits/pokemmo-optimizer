@@ -931,18 +931,19 @@ function catchRows(P){
   const others=Object.values(ALT).map(a=>({m:rowMap(a[g]),n:rowMap(a[g+'_nm'])}));
   return[...rows.values()].map(r=>{if(!rowBad(r,av))return r;const name=r.split('|')[0];
     for(const o of others)for(const x of nm?[o.n.get(name),o.m.get(name)]:[o.m.get(name)])if(x&&!rowBad(x,av)&&!(nm&&hasMetro(x)))return x;
-    return[name,'?','','','','',r.split('|')[6]||0].join('|')});
+    const f=r.split('|');return[name,'?',f[2],f[3],f[4],f[5],f[6]||0,f[1]].join('|')});
 }
-const CATCH_TOP=150;
 const CATCH_REDO=40;
 async function catchPool(P,O,W,emit,tick,keep,got){
   let rows=catchRows(P);const out=[];let n=0,redo=0;got=got||(()=>null);
-  // species you own are always checked (for better copies), plus the best others by their stored rating
-  if(keep){const nm=r=>r.split('|')[0],solo=r=>+r.split('|')[6]||0;rows=[...rows.filter(r=>keep.has(nm(r))),...rows.filter(r=>!keep.has(nm(r))).sort((a,b)=>solo(b)-solo(a)).slice(0,CATCH_TOP)]}
+  // order: species you own (for better copies), the chosen region's, then the others, each by stored rating
+  if(keep){const nm=r=>r.split('|')[0],solo=r=>+r.split('|')[6]||0;const inR=P.catchIn&&new Set(P.catchIn),pr=r=>keep.has(nm(r))?0:!inR||inR.has(nm(r))?1:2;rows=rows.slice().sort((a,b)=>pr(a)-pr(b)||solo(b)-solo(a))}
   const nRedo=Math.min(CATCH_REDO,rows.filter(r=>r.split('|')[1]==='?').length);
-  for(const row of rows){const[name,nature,ab,item,evs,mv]=row.split('|');const d=DX.get(idn(name));n++;if(!d)continue;
+  for(const row of rows){let[name,nature,ab,item,evs,mv,,nat0]=row.split('|');const d=DX.get(idn(name));n++;if(!d)continue;
     // no stored set without the left-out move types: find the best one now (the best-rated species first)
-    if(nature==='?'){if(redo>=CATCH_REDO)continue;redo++;
+    // past the limit, rate the stored set with the left-out moves simply removed
+    if(nature==='?'&&redo>=CATCH_REDO){const av=avoidSet(P);nature=nat0;mv=mv.split('/').filter(x=>!rowBad('|||||'+x,av)).join('/')}
+    if(nature==='?'){redo++;
       const key=['C',VER,P.goal,P.metroPlay,P.metronome?1:0,avoidOf(P).join('.'),d.name].join('|');let r=got(key);
       if(!r){if(emit){emit({phase:'catchopt',done:redo-1,total:nRedo,name:d.name});await tick()}
         r=slim(optimize({d,lv:PIPE_LV,iv:IV20,natLock:false,abLock:false,abList:d.ab0&&d.ab0.length?d.ab0:d.abilities,item:'None',known:new Set(),egg:false,metronome:!!P.metronome,avoid:avoidSet(P)},{goal:P.goal,O,w:W,metroPlay:P.metroPlay}),O,{base:rootOf(d).name});
@@ -950,7 +951,7 @@ async function catchPool(P,O,W,emit,tick,keep,got){
       else r=Object.assign({},r,{base:r.base||rootOf(d).name});
       out.push(r);continue}
     if(!mv)continue;
-    const key=[VER,P.goal,P.metroPlay,row].join('|');let r=CATCH_MEM.get(key);
+    const key=[VER,P.goal,P.metroPlay,name,nature,ab,item,evs,mv].join('|');let r=CATCH_MEM.get(key);
     if(!r&&emit&&n%16===0){emit({phase:'catch',done:n,total:rows.length});await tick()}
     if(!r){const e=evs.split('.').map(Number);const ev=Object.fromEntries(ST.map((s,i)=>[s,e[i]||0]));
       r=slim(evalFixed(d,IV20,nature,ab,item,ev,mv.split('/'),P.goal,O,W,P.metroPlay),O,{base:rootOf(d).name});CATCH_MEM.set(key,r)}
@@ -1011,11 +1012,14 @@ async function run(P,emit,tick){
   const pool=await catchPool(P,O,W,emit,tick,owned,got);
   const lockedSet=new Set(locked);
   const catchList=[];
-  for(const c of pool){if(owned.has(c.species))continue;const g=swapGain(team,Object.assign({},c,{group:'catch:'+c.species}),W,O,lockedSet);if(g.gain>.001)catchList.push(Object.assign({},c,{gain:g.gain,replaces:g.slot>=0?team[g.slot].species:null,replacesGroup:g.slot>=0?team[g.slot].group:null}))}
+  const ownList=[],inRegion=P.catchIn?new Set(P.catchIn):null;
+  for(const c of pool){if(owned.has(c.species)){ownList.push(Object.assign({},c,{gain:0,owned:true}));continue}const g=swapGain(team,Object.assign({},c,{group:'catch:'+c.species}),W,O,lockedSet);catchList.push(Object.assign({},c,{gain:g.gain,replaces:g.slot>=0?team[g.slot].species:null,replacesGroup:g.slot>=0?team[g.slot].group:null}))}
   catchList.sort((a,b)=>b.gain-a.gain);
   // the best catches, tuned for the team they would join (its members are tuned for it too), then ranked again
-  const CATCH_TUNE=12,ctTotal=Math.min(CATCH_TUNE,catchList.length);
-  for(let q=0;q<ctTotal;q++){const c=catchList[q],d=DX.get(idn(c.species));if(!d)continue;
+  // (the best of the chosen region, when there is one)
+  const CATCH_TUNE=12,tuneIdx=[];catchList.forEach((c,i)=>{if(tuneIdx.length<CATCH_TUNE&&c.gain>.001&&(!inRegion||inRegion.has(c.species)))tuneIdx.push(i)});
+  const ctTotal=tuneIdx.length;
+  for(let q=0;q<ctTotal;q++){const c=catchList[tuneIdx[q]],d=DX.get(idn(c.species));if(!d)continue;
     const slot=c.replacesGroup!=null?team.findIndex(x=>x.group===c.replacesGroup):-1;
     const mates=team.filter((x,y)=>y!==slot);
     const key='CT|'+[VER,P.goal,P.metroPlay,P.metronome?1:0,avoidOf(P).join('.'),d.name].join('|')+'|'+hashStr(mates.map(sig).sort().join(','));
@@ -1026,16 +1030,17 @@ async function run(P,emit,tick){
       fresh[key]=r;emit({phase:'catchtune',done:q+1,total:ctTotal,key,val:r})}
     const t2=team.slice(),cand=Object.assign({},r,{group:'catch:'+d.name,key:'catch:'+d.name});if(slot>=0)t2[slot]=cand;else t2.push(cand);
     const g=teamValue(t2,W,O)-value;
-    if(g>c.gain)catchList[q]=Object.assign({},c,r,{base:c.base||r.base,gain:g,replaces:c.replaces,replacesGroup:c.replacesGroup,tuned:true});
+    if(g>c.gain)catchList[tuneIdx[q]]=Object.assign({},c,r,{base:c.base||r.base,gain:g,replaces:c.replaces,replacesGroup:c.replacesGroup,tuned:true});
   }
-  catchList.sort((a,b)=>b.gain-a.gain);
+  // most useful for the team first, then the best on their own
+  const up=c=>c.gain>.001?c.gain:0;catchList.sort((a,b)=>up(b)-up(a)||b.solo-a.solo);ownList.sort((a,b)=>b.solo-a.solo);
   // a better copy of something you already have
   const better={};
   const bySpecies=new Map(pool.map(c=>[c.species,c]));
   for(const b of P.box||[]){const mine=opts.filter(o=>o.group===b.id).sort((x,y)=>y.solo-x.solo)[0];if(!mine)continue;const c=bySpecies.get(mine.species);if(c&&c.solo-mine.solo>=.04)better[b.id]={species:c.species,nature:c.nature,solo:c.solo,gain:c.solo-mine.solo,base:c.base}}
   // ranking of every option for the box tab
   emit({phase:'done',done:1,total:1});
-  return{goal:P.goal,options:opts,team,value,value0,catchList:catchList.slice(0,12),better,fresh,used:[...used],ms:Date.now()-t0,opponents:O.length};
+  return{goal:P.goal,options:opts,team,value,value0,catchList:[...catchList,...ownList],better,fresh,used:[...used],ms:Date.now()-t0,opponents:O.length};
 }
 // optimize one Pokémon (the editor's button). P: {goal, metroPlay, metronome, member:{species,nature,ability,iv,item,moves,lockNat,lockAb,fromSpecies}, mates:[results]}
 function optimizeOne(P){

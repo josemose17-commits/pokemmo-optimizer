@@ -86,6 +86,8 @@ for key,entries in data.items():
         times={TIMES[k] for k,r in enumerate(rates[:3]) if r not in ('--',None,'')}
         best=max([x for x in nums if x is not None],default=None)
         kind='lure' if any(r=='Lure' for r in rates) and best is None else 'special' if best is None else 'rate'
+        # Unova's random encounters
+        if kind=='special' and reg=='Unova':meth={'G':'rustling grass','W':'rippling water','F':'rippling water','SH':'shadow on the ground','DC':'dust cloud'}.get(e.get('T'),meth)
         S=e.get('S');seas=set(S if isinstance(S,list) else [S] if S else SEASONS)
         H=e.get('H');horde=int(H[0] if isinstance(H,list) else H) if H not in (None,'',[]) and str(H[0] if isinstance(H,list) else H).isdigit() else 0
         k=(reg,loc,meth,horde>0)
@@ -105,6 +107,11 @@ for key,entries in data.items():
         rate=('%g%%'%g['best']) if g['kind']=='rate' else 'Lure only' if g['kind']=='lure' else 'special'
         rows.append((rank,[g['reg'],g['loc'],g['m'],lv[0] if lv else 0,lv[-1] if lv else 0,rate,seas,times,g['h']]))
     rows.sort(key=lambda x:x[0])
-    if rows:result[idn(name)]=[r for _,r in rows[:4]]
+    # the best spots of every region, so a region filter never misses a Pokémon
+    keep=[];per={}
+    for _,r in rows:
+        per[r[0]]=per.get(r[0],0)+1
+        if per[r[0]]<=3:keep.append(r)
+    if keep:result[idn(name)]=keep
 json.dump(result,open(out,'w'),ensure_ascii=False,separators=(',',':'))
 print(out,len(result),'species',os.path.getsize(out),'bytes')
