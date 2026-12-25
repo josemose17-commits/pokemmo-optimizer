@@ -254,17 +254,37 @@ $('optOne').addEventListener('click',async()=>{
 });
 
 // ----- what to catch next -----
+// ----- where to catch (PokeMMO Wiki encounter data, in data.js as LOCS) -----
+// LOCS[id] = [[region, location, method, minLv, maxLv, rate, seasons, times, hordeSize], ...] best first
+const LOCS_=typeof LOCS!=='undefined'?LOCS:{};
+function evoLine(species){const out=[];let d=sp(species),g=0;
+  // a form with no line of its own (Darmanitan-Zen) uses its base Pokémon's line
+  if(d&&!ENGINE.PREVO.get(d.name)&&d.name.includes('-')){const b=sp(d.name.replace(/-.*/,''));if(b&&ENGINE.PREVO.get(b.name))d=b}while(d&&g++<4){out.unshift(d.name);d=ENGINE.PREVO.get(d.name)}return out}
+function spotsFor(species,max){
+  const rows=[];evoLine(species).forEach((n0,k)=>{let n=n0,L=LOCS_[idn(n)];
+    // a form (Rotom-Heat, Darmanitan-Zen) is caught as its base Pokémon
+    if(!L&&n.includes('-')){n=n.replace(/-.*/,'');L=LOCS_[idn(n)]}(L||[]).forEach((x,j)=>rows.push({n,k,j,x}))});
+  const rk=x=>x[5]==='special'?2:x[5]==='Lure only'?1:0,num=x=>parseFloat(x[5])||0;
+  // the best spots of the whole line; one per Pokémon first, so the earliest form is not crowded out
+  rows.sort((a,b)=>rk(a.x)-rk(b.x)||a.j-b.j||num(b.x)-num(a.x));
+  const seen=new Set(),pick=[];for(const r of rows)if(!seen.has(r.n)){seen.add(r.n);pick.push(r)}
+  for(const r of rows.sort((a,b)=>rk(a.x)-rk(b.x)||num(b.x)-num(a.x)))if(!pick.includes(r))pick.push(r);
+  return pick.slice(0,max).sort((a,b)=>rk(a.x)-rk(b.x)||num(b.x)-num(a.x))}
+function spotTxt(r,withName){const[reg,loc,m,lo,hi,rate,seas,times,h]=r.x;
+  return`${withName?`<b>${esc(r.n)}</b>: `:''}${esc(loc)}, ${esc(reg)} · ${esc(m)}${h?` (horde of ${h})`:''} · Lv ${lo===hi?lo:`${lo}–${hi}`} · ${esc(rate)}${seas?` · ${esc(seas)} only`:''}${times?` · ${esc(times)}`:''}`}
+function whereHtml(species){const L=spotsFor(species,3);
+  return L.length?`<div class="where"><span class="wt">Where to catch</span><ul>${L.map(r=>`<li>${spotTxt(r,true)}</li>`).join('')}</ul></div>`:'<p class="note">No wild spot on the PokeMMO Wiki: it comes from a fossil, a gift, an egg or a trade.</p>'}
 function catchCard(c,i){
   const d=sp(c.species);
   const base=c.base&&c.base!==c.species?`<span class="note"> catch ${esc(c.base)} and evolve it</span>`:'';
   const rep=c.replaces?`Would replace ${esc(c.replaces)} on your team.`:'Fills an empty slot on your team.';
   return`<div class="panel sug"><div class="bxh"><div><b>${esc(c.species)}</b>${base}</div><span class="gain" title="Team rating gain">+${(c.gain*100).toFixed(1)}</span></div><span class="chips">${d?d.types.map(chip).join(''):''}</span><span>${rep}</span>
-<ul><li>${esc(c.nature)} · ${esc(c.ability)} · ${esc(c.item)}</li><li>EVs ${evTxt(c.ev)}</li><li>${c.moves.map(esc).join(', ')}</li></ul>
+<ul><li>${esc(c.nature)} · ${esc(c.ability)} · ${esc(c.item)}</li><li>EVs ${evTxt(c.ev)}</li><li>${c.moves.map(esc).join(', ')}</li></ul>${whereHtml(c.species)}
 <span class="note">${c.tuned?'Set to fit your team. ':''}Rated ${rate(c.solo)} on its own with IVs of 20${c.good&&c.good.length?`. Beats ${c.good.slice(0,3).map(esc).join(', ')}`:''}.</span><button type="button" class="ghost" data-try="${i}">Try it on my team</button></div>`;
 }
 function drawCatch(){
   const L=S.eng&&S.eng.catch||[];
-  const sub=!S.box.length?'Add your Pokémon first: suggestions depend on what you already have.':!L.length?(engBusy?'Working it out…':'Nothing to catch right now: no Pokémon in the list would make your team better.'):`Ranked by how much each would raise your team rating, using the moves a wild one can learn without breeding. Rated with IVs of 20; better IVs do better.`;
+  const sub=!S.box.length?'Add your Pokémon first: suggestions depend on what you already have.':!L.length?(engBusy?'Working it out…':'Nothing to catch right now: no Pokémon in the list would make your team better.'):`Ranked by how much each would raise your team rating, using the moves a wild one can learn without breeding. Rated with IVs of 20; better IVs do better. Catch spots are from the PokeMMO Wiki.`;
   ['catchTList','catchB'].forEach(id=>{const el=$(id);if(!el)return;el.innerHTML=L.map(catchCard).join('')});
   ['catchSubT','catchSubB'].forEach(id=>{const el=$(id);if(el)el.textContent=sub});
 }
@@ -324,7 +344,7 @@ function drawBox(){
 <span class="chips">${d?d.types.map(chip).join(''):''}${tags}</span><span>${esc(b.nature||'Nature not set')} · ${esc(b.ability||'Ability not set')} · Lv ${b.lv}${b.item?` · ${esc(b.item)}`:''}</span>
 ${g?`<span class="note">Best set${evo}: ${esc(g.item)}, ${g.moves.map(esc).join(', ')}</span>`:''}
 <div class="ivr" aria-label="IVs">${ST.map(s=>`<span class="${key.has(s)?(b.iv[s]<16?'lo':'key'):''}">${SL[s]}<br>${b.iv[s]}</span>`).join('')}</div>
-${bt?`<p class="note up">A wild ${esc(bt.base&&bt.base!==bt.species?bt.base:bt.species)} with ${an(bt.nature)} ${esc(bt.nature)} nature and IVs around 20 would rate ${rate(bt.solo)} as ${esc(bt.species)}, ${Math.round(bt.gain*100)} more than this one.</p>`:''}
+${bt?`<p class="note up">A wild ${esc(bt.base&&bt.base!==bt.species?bt.base:bt.species)} with ${an(bt.nature)} ${esc(bt.nature)} nature and IVs around 20 would rate ${rate(bt.solo)} as ${esc(bt.species)}, ${Math.round(bt.gain*100)} more than this one.${(s=>s?` Best spot: ${spotTxt(s,s.n!==(bt.base&&bt.base!==bt.species?bt.base:bt.species))}.`:'')(spotsFor(bt.species,1)[0])}</p>`:''}
 <div class="btns"><button type="button" data-lock="${b.id}" aria-pressed="${!!b.lock}" class="${b.lock?'':'ghost'}">${b.lock?'Locked on team':'Lock on team'}</button><button type="button" class="ghost" data-edit="${b.id}">Edit</button><button type="button" class="ghost" data-rm="${b.id}">Remove</button></div></div>`}).join('');
   $('bxUndoBtn')?.addEventListener('click',()=>{if(!bxUndo)return;S.box.splice(Math.min(bxUndo.i,S.box.length),0,bxUndo.b);bxUndo=null;boxChanged()});
   drawCatch();

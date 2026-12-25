@@ -21,6 +21,9 @@ for key,suf in ALTS.items():
         v[g]=';'.join(r for r in rows(f) if base.get(r.split('|')[0])!=r)
     else:alt[key]=v
 d+='const CATCH_ALT='+json.dumps(alt,ensure_ascii=False)+';\n'
+# where to catch each Pokémon (mklocs.py, from the PokeMMO Wiki)
+if os.path.exists(P('locations.json')):
+    d+='const LOCS='+open(P('locations.json'),encoding='utf8').read().strip()+';\n'
 if os.path.exists(P('seed_cache.json')):
     d+='const SEED_CACHE='+open(P('seed_cache.json')).read().strip()+';\n'
 if os.path.dirname(out):os.makedirs(os.path.dirname(out),exist_ok=True)

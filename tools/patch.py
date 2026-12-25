@@ -25,6 +25,7 @@ rep(".money-head{", """.setup{display:flex;flex-wrap:wrap;gap:8px 14px;align-ite
 .slot .tag{justify-self:start}
 .why{background:var(--bg);border-radius:12px;padding:10px 14px;font-size:15px;margin-top:10px}.why p{margin:4px 0}.why button{margin-top:6px}
 .sugs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.where{font-size:14px;background:var(--bg);border-radius:10px;padding:8px 10px}.where .wt{font-weight:700;font-size:13px}.where ul{margin:2px 0 0;padding-left:18px}.where li{margin:2px 0}
 .sug{display:grid;gap:6px;align-content:start}.sug b{font-size:18px}.sug ul{margin:0;padding-left:18px;font-size:14px}.sug button{justify-self:start}
 .gain{flex:none;font-weight:800;font-size:20px;color:var(--good)}
 .boxlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}.bx{display:grid;gap:6px;align-content:start}.bx b{font-size:18px}.bx p{margin:0}.up{color:var(--good)}
